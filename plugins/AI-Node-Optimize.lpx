@@ -1,16 +1,16 @@
 #!name = Google AI节点优选
-#!desc = 每 2 小时优选「AI 优选节点」，自动切到实测落地美国的节点；附节点入口/落地与 IP 地理位置查询；保留 Google 定位/地理编码拦截与转发头清理
+#!desc = 每 2 小时优选「AI 优选节点」，从实测落地美国、日本、新加坡的节点中自动切到延迟最低者；附节点入口/落地与 IP 地理位置查询；保留 Google 定位/地理编码拦截与转发头清理
 #!author = chale
-#!date = 2026-12-02
+#!date = 2026-12-17
 #!system = iOS,iPadOS,macOS
 #!tag = AI,节点,隐私
 #!type = normal
 #!loon_version = 3.5.1(983)
 
 [Argument]
-skip_bad = switch,false,type=boolean,tag=跳过持续失败节点,desc=开启后：连续 2 轮失败或非美国的节点，在「跳过时长」内不再测试
+skip_bad = switch,false,type=boolean,tag=跳过持续失败节点,desc=开启后：连续 2 轮失败或不在美国/日本/新加坡的节点，在「跳过时长」内不再测试
 skip_hours = input,"48",type=number,tag=跳过时长（小时）,desc=默认 48；仅在「跳过持续失败节点」开启时生效
-strict_google = switch,true,type=boolean,tag=同时校验 Google 地区,desc=开启后：出口 IP 判为美国还不够，还要确认 google.com 不跳转香港（pref=hkredirect）才会被选中
+strict_google = switch,true,type=boolean,tag=同时校验 Google 地区,desc=开启后：出口 IP 属于美国/日本/新加坡后，还要确认 google.com 不跳转香港（pref=hkredirect）才会被选中
 cron_expr = input,"0 */2 * * *",type=string,tag=执行周期,desc=标准 5 段 cron（分 时 日 月 周）。例：0 */2 * * * 每 2 小时；0 4 * * * 每天 4 点；30 */6 * * * 每 6 小时的 30 分。留空或写错会导致本条脚本不生效
 
 [Mitm]
@@ -22,8 +22,8 @@ request if ${url} ~= /^https:\/\/maps\.googleapis\.com\/maps\/api\/geocode\// th
 request if ${url} ~= /^https:\/\/(?:[a-z0-9-]+\.)*(?:googleapis\.com|google\.com)\//i then request.header.del(["X-Forwarded-For", "X-Real-IP", "CF-Connecting-IP", "True-Client-IP", "Forwarded"])
 
 [Script]
-# 执行周期由 [Argument] cron_expr 控制（默认每 2 小时）：逐个测试节点真实落地，切到美国出口（远程 URL）
-cron ${cron_expr} then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/ai-exit-optimize.js?v=20261202-3", {${skip_bad}, ${strict_google}}) with tag="AI 出口优选", timeout=300
+# 执行周期由 [Argument] cron_expr 控制（默认每 2 小时）：逐个测试节点真实落地，切到美国/日本/新加坡中延迟最低的出口（远程 URL）
+cron ${cron_expr} then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/ai-exit-optimize.js?v=20261217-1", {${skip_bad}, ${strict_google}}) with tag="AI 出口优选", timeout=300
 # 策略页长按节点 -> 节点入口/落地查询（远程 URL）
 generic then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/node-entrance-exit.js?v=20261201-4") with tag="节点入口/落地查询", img_url="location.fill.viewfinder.system", timeout=20
 # 策略页长按节点 -> 地理位置查询（改自 KOP-XIAO geo_location.js）

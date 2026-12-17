@@ -1,5 +1,5 @@
 /*
- * Loon cron 脚本：把「AI 优选节点」策略组切换到真正落地美国的节点
+ * Loon cron 脚本：把「AI 优选节点」策略组切换到真正落地美国 / 日本 / 新加坡的最快节点
  *
  * 实现方式（对应 Loon Manual · Script API）：
  *   $httpClient.get({ url, timeout, node }) 的 node 参数可以指定本次请求走的节点，
@@ -7,11 +7,11 @@
  *   注意：Loon 的 $httpClient timeout 单位是毫秒（默认 5000ms）。
  *
  * 依赖：
- *   1. 策略组：AI 优选节点 = select,美国节点（兼容旧名「AI 出口」）
+ *   1. 策略组：AI 优选节点 = select,美国节点,日本节点,狮城节点（兼容旧名「AI 出口」）
  *   2. 插件里挂 cron 触发（默认每 2 小时）
  *
- * 双判据（strict_google，默认开启）：出口 IP 归属为 US 后，再请求 google.com 确认
- *   没有被 302 到 google.com.hk（pref=hkredirect）；只有两项都通过才会被选中。
+ * 双判据（strict_google，默认开启）：出口 IP 归属为 US / JP / SG 后，再请求 google.com 确认
+ *   没有被 302 到 google.com.hk（pref=hkredirect）；只有两项都通过才会被选中，并按延迟选最快。
  *
  * 组名做了空白/全角空格归一化匹配；如果策略组引用的是子策略组，会自动展开一层。
  * 作者：chale
@@ -25,6 +25,10 @@
   var STRICT = OPT.strict_google === true || String(OPT.strict_google) === "true";
   var SKIP_HOURS = Number(OPT.skip_hours);
   if (!isFinite(SKIP_HOURS) || SKIP_HOURS <= 0) SKIP_HOURS = 48;
+  var PREFERRED_COUNTRIES = { US: true, JP: true, SG: true };
+  function isPreferred(country) {
+    return !!(country && PREFERRED_COUNTRIES[String(country).toUpperCase()]);
+  }
   var MAX_MS = 240 * 1000;      // 整轮时间预算
   var HTTP_TIMEOUT = 6000;      // 毫秒
   var ENDPOINTS = [
@@ -194,7 +198,7 @@
         if (e && Number(e.skipUntil || 0) > Date.now()) { skipped += 1; return false; }
         return true;
       });
-      log("跳过开关=开 · 跳过 " + skipped + " 个（" + SKIP_HOURS + "h 内连续失败/非美国）");
+      log("跳过开关=开 · 跳过 " + skipped + " 个（" + SKIP_HOURS + "h 内连续失败/不在 US/JP/SG）");
     } else {
       log("跳过开关=关 · 全量测试");
     }
@@ -212,7 +216,7 @@
     var index = 0;
     var tested = 0;
     var failed = 0;
-    var us = [];
+    var preferred = [];
     var other = [];
     var ips = {};
 
@@ -235,23 +239,23 @@
     function finish() {
       var sameIp = tested > 2 && Object.keys(ips).length === 1;
       var warn = sameIp ? " · ⚠️ 出口 IP 相同，检查节点是否真的可用" : "";
-      us.sort(function (a, b) { return a.ms - b.ms; });
-      log("结束：检测=" + tested + "/" + nodes.length + " · 美国=" + us.length +
+      preferred.sort(function (a, b) { return a.ms - b.ms; });
+      log("结束：检测=" + tested + "/" + nodes.length + " · 合格=" + preferred.length +
         " · 其他=" + other.join(",") + " · 失败=" + failed + " · 同IP=" + sameIp);
 
-      if (us.length) {
-        var best = us[0];
+      if (preferred.length) {
+        var best = preferred[0];
         $config.setSelectPolicy(groupName, best.name);
         $notification.post(
           "AI 落地自动切换",
           "已选中 " + best.name,
-          "US " + best.city + " · " + best.ms + "ms · 检测 " + tested + "/" + nodes.length +
-          (other.length ? " · 非美 " + other.length : "") + (skipped ? " · 跳过 " + skipped : "") + warn
+          best.country + " " + best.city + " · " + best.ms + "ms · 检测 " + tested + "/" + nodes.length +
+          (other.length ? " · 非优选地区 " + other.length : "") + (skipped ? " · 跳过 " + skipped : "") + warn
         );
       } else {
         $notification.post(
           "AI 落地自动切换",
-          "本轮没测到美国节点",
+          "本轮没测到合格节点",
           "保留当前「" + (original || "原选择") + "」· 检测 " + tested + "/" + nodes.length +
           " · 失败 " + failed + (skipped ? " · 跳过 " + skipped : "") +
           (other.length ? " · 其他地区 " + other.slice(0, 5).join(",") : "")
@@ -291,14 +295,14 @@
       if (ip) ips[ip] = (ips[ip] || 0) + 1;
       if (!country) failed++;
 
-      var ok = country === "US" && (!STRICT || google === "OK");
+      var ok = isPreferred(country) && (!STRICT || google === "OK");
       log("结果 " + name + " => " + (country || "FAIL") + " " + ms + "ms " + (ip || "") +
         (google ? " · Google=" + google : "") + (err ? " · " + String(err).slice(0, 60) : ""));
 
       var prev = readStore()[name] || {};
       var failStreak = country ? 0 : (Number(prev.failStreak || 0) + 1);
-      var nonUsStreak = country ? (ok ? 0 : Number(prev.nonUsStreak || 0) + 1) : 0;
-      var skipUntil = (failStreak >= 2 || nonUsStreak >= 2) ? Date.now() + SKIP_HOURS * 3600 * 1000 : 0;
+      var nonAllowedStreak = country ? (ok ? 0 : Number(prev.nonAllowedStreak || prev.nonUsStreak || 0) + 1) : 0;
+      var skipUntil = (failStreak >= 2 || nonAllowedStreak >= 2) ? Date.now() + SKIP_HOURS * 3600 * 1000 : 0;
 
       storeMerge(name, {
         ip: ip || "",
@@ -308,15 +312,15 @@
         google: google || "",
         ms: ms,
         failStreak: failStreak,
-        nonUsStreak: nonUsStreak,
+        nonAllowedStreak: nonAllowedStreak,
         skipUntil: skipUntil,
         ts: Date.now()
       });
 
       if (ok) {
-        us.push({ name: name, ms: ms, city: cityOf(data) });
-      } else if (country === "US" && google === "HK") {
-        other.push("US→HK");
+        preferred.push({ name: name, ms: ms, city: cityOf(data), country: country });
+      } else if (country && google === "HK") {
+        other.push(country + "→HK");
       } else if (country) {
         other.push(country);
       }
@@ -328,7 +332,7 @@
 
       var name = nodes[index++];
       probe(0, name, function (country, ms, data, err) {
-        if (country === "US" && STRICT) {
+        if (isPreferred(country) && STRICT) {
           return googleCheck(name, function (g) {
             record(name, country, ms, data, err, g);
           });
