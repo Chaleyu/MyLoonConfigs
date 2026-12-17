@@ -72,6 +72,8 @@ DOMAIN-SUFFIX,matlab.cloud,DIRECT
 # Homebrew 遥测与官网直连（镜像更新本身已由 TUNA 直连）
 DOMAIN-SUFFIX,brew.sh,DIRECT
 # OrbStack 本地直连：配合 [General] always-real-ip，避免 Fake-IP / 代理劫持
+DOMAIN-SUFFIX,amd-ax-dl.entitlenow.com,DIRECT
+DOMAIN-SUFFIX,entitlenow.com,DIRECT
 DOMAIN-SUFFIX,orb.local,DIRECT
 PROCESS-NAME,Windows App,DIRECT
 # 落地自动切换：测速请求固定走「AI 优选节点」当前选中的节点
