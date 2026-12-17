@@ -48,7 +48,7 @@ always-real-ip = *.orb.local
 # 手动策略组
 全球手动策略 = select,全球节点,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/Global.png
 # 时延优选策略组
-AI 优选节点 = select,美国节点,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/United_States.png
+AI 优选节点 = select,美国节点,日本节点,狮城节点,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/United_States.png
 香港时延优选 = url-test,香港节点,interval = 60,tolerance = 50,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/Hong_Kong.png
 澳门时延优选 = url-test,澳门节点,interval = 60,tolerance = 50,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/Macao.png
 台湾时延优选 = url-test,台湾节点,interval = 60,tolerance = 50,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/Taiwan.png
@@ -64,6 +64,13 @@ AI 优选节点 = select,美国节点,img-url = https://github.com/blackmatrix7/
 # 当配置文件中存在有效的策略组时，内置的PROXY策略组将不再允许被调用，仅可使用用户配置的策略组
 # 配置文件已自带远程GEOIP, cn, DIRECT规则，请勿在此添加
 # 请勿修改远程CN REGION规则的排序甚至删除
+# MathWorks / MATLAB 直连（许可、登录与在线服务）
+DOMAIN-SUFFIX,mathworks.com,DIRECT
+DOMAIN-SUFFIX,mathworks.cn,DIRECT
+DOMAIN-SUFFIX,matlab.com,DIRECT
+DOMAIN-SUFFIX,matlab.cloud,DIRECT
+# Homebrew 遥测与官网直连（镜像更新本身已由 TUNA 直连）
+DOMAIN-SUFFIX,brew.sh,DIRECT
 # OrbStack 本地直连：配合 [General] always-real-ip，避免 Fake-IP / 代理劫持
 DOMAIN-SUFFIX,orb.local,DIRECT
 PROCESS-NAME,Windows App,DIRECT
