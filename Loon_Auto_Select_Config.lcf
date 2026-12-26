@@ -68,6 +68,8 @@ AI 优选节点 = select,美国节点,日本节点,狮城节点,img-url = https:
 DOMAIN,gsa.apple.com,DIRECT
 DOMAIN,idmsa.apple.com,DIRECT
 DOMAIN,account.apple.com,DIRECT
+# iLoader 的 Anisette 认证服务器走代理
+DOMAIN,ani.iloader.app,全球手动策略
 # MathWorks / MATLAB 直连（许可、登录与在线服务）
 DOMAIN-SUFFIX,mathworks.com,DIRECT
 DOMAIN-SUFFIX,mathworks.cn,DIRECT
