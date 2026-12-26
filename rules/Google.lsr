@@ -1,16 +1,15 @@
 # Google 分流规则（Loon Remote Rule / 规则订阅）
 #
 # 用法：在 Loon 的 [Remote Rule] 中添加（policy 换成你的策略组名）：
-#   https://raw.githubusercontent.com/<USER>/<REPO>/main/Rule/Google.lsr, policy=<策略组>, tag=Google, enabled=true
+#   https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/rules/Google.lsr, policy=AI 优选节点, tag=Google, enabled=true
 #
 # 规则来源：blackmatrix7/ios_rule_script 的 Google.list（GPL-2.0）
 # https://github.com/blackmatrix7/ios_rule_script/blob/master/rule/Loon/Google/Google.list
-# 数据版本：2026-05-12（698 条），去重后 689 条，另加 25 条补充规则，共 714 条
+# 数据版本：2026-05-12（698 条）。本地维护的增删如下。
 # 去重记录：移除被本文件 gvt1.com / gvt2.com 后缀覆盖的 8 条子域规则；
 #           deepmind.com 属 AI 服务，已移交 AI.lsr（本文件不再收录）。
-# 与 AI.lsr 的关系：google.com、googleapis.com、google.dev、withgoogle.com、DOMAIN-KEYWORD,google
-#           这些通配规则天然包含 AI.lsr 里 Gemini / NotebookLM / Antigravity 等子域，属父域包含关系，
-#           不是重复规则；要让它走 AI 策略，请把 AI 订阅排在 Google 之前（Loon 按订阅顺序匹配）。
+# 匹配范围：移除 5 条宽泛的域名关键词，改用下方已有的站点后缀以及 .google、recaptcha.com。
+# .google 覆盖 blog.google 和 registry.google。AI 和 YouTube 订阅须在本表之前。
 # 本文件作为该数据的衍生作品，整体按 GPL-2.0 分发（全文见仓库根目录 LICENSE-GPL-2.0）。
 
 # >>> GOOGLE-RULES-BEGIN
@@ -66,7 +65,6 @@ DOMAIN-SUFFIX,bazel.build
 DOMAIN-SUFFIX,bdn.dev
 DOMAIN-SUFFIX,beatthatquote.com
 DOMAIN-SUFFIX,blink.org
-DOMAIN-SUFFIX,blog.google
 DOMAIN-SUFFIX,blogblog.com
 DOMAIN-SUFFIX,blogger.com
 DOMAIN-SUFFIX,blogspot.ae
@@ -604,7 +602,6 @@ DOMAIN-SUFFIX,quiksee.com
 DOMAIN-SUFFIX,recaptcha-cn.net
 DOMAIN-SUFFIX,recaptcha.net
 DOMAIN-SUFFIX,redhotlabs.com
-DOMAIN-SUFFIX,registry.google
 DOMAIN-SUFFIX,revolv.com
 DOMAIN-SUFFIX,ridepenguin.com
 DOMAIN-SUFFIX,run.app
@@ -690,11 +687,8 @@ DOMAIN-SUFFIX,zukunftswerkstatt.de
 DOMAIN-SUFFIX,zynamics.com
 DOMAIN-SUFFIX,googledrive.com
 DOMAIN-SUFFIX,googleusercontent.com
-DOMAIN-KEYWORD,appspot
-DOMAIN-KEYWORD,blogspot
-DOMAIN-KEYWORD,gmail
-DOMAIN-KEYWORD,google
-DOMAIN-KEYWORD,recaptcha
+DOMAIN-SUFFIX,google
+DOMAIN-SUFFIX,recaptcha.com
 USER-AGENT,%E4%BA%91%E7%AB%AF%E7%A1%AC%E7%9B%98*
 USER-AGENT,*com.google.Drive*
 USER-AGENT,Google.Drive*
@@ -706,7 +700,7 @@ IP-CIDR6,2620:120:e000::/40,no-resolve
 # <<< GOOGLE-RULES-END
 
 # ── 补充：上游 Google 列表未收录、但同属 Google 资产的域名 ──
-# （YouTube / 视频 CDN / Chrome 组件；不想让视频走代理可整段删除）
+# 保留独立使用本表时的 YouTube 回退规则。主配置优先使用 YouTube.lsr。
 DOMAIN-SUFFIX,googlevideo.com
 DOMAIN-SUFFIX,ggpht.com
 DOMAIN-SUFFIX,gvt1.com

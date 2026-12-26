@@ -1,7 +1,7 @@
 # AI 分流规则（Loon Remote Rule / 规则订阅）
 #
 # 用法：在 Loon 的 [Remote Rule] 中添加（policy 换成你的策略组名）：
-#   https://raw.githubusercontent.com/<USER>/<REPO>/main/rules/AI.lsr, policy=<策略组>, tag=AI, enabled=true
+#   https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/rules/AI.lsr, policy=AI 优选节点, tag=AI, enabled=true
 #
 # 规则来源：fmz200/wool_scripts 的 Loon/rule/AI.list
 # https://github.com/fmz200/wool_scripts/blob/main/Loon/rule/AI.list
@@ -22,9 +22,8 @@
 #   · 文件内不含 policy 字段，策略统一由 [Remote Rule] 的 policy= 参数指定；
 #   · IP 规则均带 no-resolve，域名不会为匹配 IP 规则额外做 DNS 查询；
 #   · OpenAI 段落末尾的 2 条 AND 组合规则需 Loon 3.1.7+（逻辑规则），老版本可整段删除；
-#   · 与 Google.lsr 的分工：AI 专属域名只收录在这里，Google.lsr 不重复收录；
-#     Google 的通配规则（googleapis.com、DOMAIN-KEYWORD,google）仍会覆盖部分条目，
-#     请在 [Remote Rule] 中把本订阅排在 Google 之前，Gemini 等才会命中 AI 策略。
+#   · 在 [Remote Rule] 中排在 Google 和 Development 之前，让 Gemini、Copilot
+#     等专属子域优先于 googleapis.com、githubusercontent.com 等通用后缀。
 
 # >>> AI-RULES-BEGIN
 # ── OpenAI（ChatGPT / Sora） ──────────────────────────────

@@ -1,0 +1,49 @@
+# 开发服务。放在 AI 之后，Copilot 的专属子域仍由 AI 规则处理。
+# 只匹配站点、包仓库和它们的专用下载域名，国内镜像保持直连。
+
+# GitHub、GitLab、Bitbucket 与发布附件
+DOMAIN-SUFFIX,github.com
+DOMAIN-SUFFIX,githubassets.com
+DOMAIN-SUFFIX,githubusercontent.com
+DOMAIN-SUFFIX,githubapp.com
+DOMAIN-SUFFIX,github.dev
+DOMAIN-SUFFIX,github.io
+DOMAIN-SUFFIX,githubstatus.com
+DOMAIN-SUFFIX,gitlab.com
+DOMAIN-SUFFIX,gitlab-static.net
+DOMAIN-SUFFIX,bitbucket.org
+DOMAIN,github-cloud.s3.amazonaws.com
+DOMAIN,github-production-release-asset-2e65be.s3.amazonaws.com
+DOMAIN,github-production-repository-file-5c1aeb.s3.amazonaws.com
+DOMAIN,github-production-user-asset-6210df.s3.amazonaws.com
+
+# 容器镜像。共享云存储只匹配 Docker 专用主机。
+DOMAIN-SUFFIX,ghcr.io
+DOMAIN-SUFFIX,docker.io
+DOMAIN-SUFFIX,docker.com
+DOMAIN-SUFFIX,dockerstatic.com
+DOMAIN-SUFFIX,quay.io
+DOMAIN,registry.k8s.io
+DOMAIN,docker-images-prod.6aa30f8b08e16409b46e0173d6de2f56.r2.cloudflarestorage.com
+
+# npm、Python、Rust、Go、JVM、Swift 与其他包管理器
+DOMAIN-SUFFIX,npmjs.org
+DOMAIN-SUFFIX,npmjs.com
+DOMAIN-SUFFIX,yarnpkg.com
+DOMAIN-SUFFIX,pypi.org
+DOMAIN-SUFFIX,pythonhosted.org
+DOMAIN-SUFFIX,crates.io
+DOMAIN,static.rust-lang.org
+DOMAIN,proxy.golang.org
+DOMAIN,sum.golang.org
+DOMAIN,repo.maven.apache.org
+DOMAIN,repo1.maven.org
+DOMAIN,plugins.gradle.org
+DOMAIN,services.gradle.org
+DOMAIN,downloads.gradle.org
+DOMAIN-SUFFIX,nuget.org
+DOMAIN,packages.microsoft.com
+DOMAIN-SUFFIX,rubygems.org
+DOMAIN,cdn.cocoapods.org
+DOMAIN,download.swift.org
+DOMAIN,swiftpackageindex.com

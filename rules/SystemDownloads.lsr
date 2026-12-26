@@ -1,0 +1,26 @@
+# 只处理下载和更新。账户、云盘、开发者服务及 Copilot 不跟随这组。
+
+# Apple 系统更新、恢复及 App Store 静态资源
+DOMAIN,appldnld.apple.com
+DOMAIN,mesu.apple.com
+DOMAIN,gdmf.apple.com
+DOMAIN,oscdn.apple.com
+DOMAIN,osrecovery.apple.com
+DOMAIN,swcdn.apple.com
+DOMAIN,swdownload.apple.com
+DOMAIN,swdist.apple.com
+DOMAIN,swscan.apple.com
+DOMAIN,updates.cdn-apple.com
+DOMAIN,updates-http.cdn-apple.com
+DOMAIN,iosapps.itunes.apple.com
+DOMAIN,osxapps.itunes.apple.com
+DOMAIN,aod.itunes.apple.com
+DOMAIN,apps.apple.com
+DOMAIN-SUFFIX,mzstatic.com
+
+# Windows、Office 与 Microsoft Store 下载
+DOMAIN-SUFFIX,download.windowsupdate.com
+DOMAIN-SUFFIX,dl.delivery.mp.microsoft.com
+DOMAIN-SUFFIX,officecdn.microsoft.com
+DOMAIN,officecdn-microsoft-com.akamaized.net
+DOMAIN,download.microsoft.com

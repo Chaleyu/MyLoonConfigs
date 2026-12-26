@@ -1,0 +1,19 @@
+# 放在 Google 之前。视频、图片、嵌入播放器和 API 一起切换。
+DOMAIN-SUFFIX,youtube.com
+DOMAIN-SUFFIX,youtu.be
+DOMAIN-SUFFIX,youtube-nocookie.com
+DOMAIN-SUFFIX,youtubekids.com
+DOMAIN-SUFFIX,youtubeeducation.com
+DOMAIN-SUFFIX,youtube
+DOMAIN-SUFFIX,googlevideo.com
+DOMAIN-SUFFIX,ytimg.com
+DOMAIN-SUFFIX,yt.be
+DOMAIN-SUFFIX,withyoutube.com
+DOMAIN,youtubei.googleapis.com
+DOMAIN,youtube.googleapis.com
+DOMAIN,youtubeembeddedplayer.googleapis.com
+DOMAIN,youtube-ui.l.google.com
+DOMAIN,wide-youtube.l.google.com
+DOMAIN,yt3.googleusercontent.com
+DOMAIN,yt3.ggpht.com
+DOMAIN,yt4.ggpht.com
