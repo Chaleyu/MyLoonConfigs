@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | Apple GrandSlam、iLoader 和 SideStore 的 Anisette | 全球手动策略 | 在同一组里选择节点，保持认证出口一致 |
 | `account.apple.com`、`idmsa.apple.com` | DIRECT | 本地精确匹配 |
-| [AI](rules/AI.lsr)，包括 Gemini、NotebookLM 和 Copilot | AI 优选节点 | [节点优选插件](plugins/AI-Node-Optimize.lpx) 默认每两小时筛选美国、日本、新加坡出口 |
+| [AI](rules/AI.lsr)，包括 Gemini、NotebookLM 和 Copilot | AI 优选节点 | [节点优选插件](plugins/AI-Node-Optimize.lpx) 默认每两小时检测美国、日本、新加坡、台湾和韩国的出口，选择合格节点中延迟最低的一个 |
 | [Google 通用服务](rules/Google.lsr)、[开发服务](rules/Development.lsr)、[YouTube 等国际影音](rules/Media.lsr)、Telegram | 兜底后备策略 | 共用后备组，按地区顺序自动切换 |
 | [Apple、Windows 和 Office 下载](rules/SystemDownloads.lsr) | 兜底后备策略 | 更新和下载会消耗代理流量 |
 | Speedtest 国际版 | 兜底后备策略 | 本地匹配 `speedtest.net`、`ookla.com` 和 `stvidtest.net`，其他测速站按常规规则分流 |

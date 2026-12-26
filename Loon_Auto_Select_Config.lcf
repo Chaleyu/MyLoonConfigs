@@ -47,7 +47,7 @@ real-ip = *.orb.local,*.local,*.lan,*.home.arpa,*.localdomain
 # 手动策略组
 全球手动策略 = select,全球节点,img-url = https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/icon/qure/color/Global.png
 # 时延优选策略组
-AI 优选节点 = select,美国节点,日本节点,狮城节点,img-url = https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/icon/qure/color/United_States.png
+AI 优选节点 = select,美国节点,日本节点,狮城节点,台湾节点,韩国节点,img-url = https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/icon/qure/color/United_States.png
 香港时延优选 = url-test,香港节点,interval = 60,tolerance = 50,img-url = https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/icon/qure/color/Hong_Kong.png
 澳门时延优选 = url-test,澳门节点,interval = 60,tolerance = 50,img-url = https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/icon/qure/color/Macao.png
 台湾时延优选 = url-test,台湾节点,interval = 60,tolerance = 50,img-url = https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/icon/qure/color/Taiwan.png
@@ -175,7 +175,7 @@ https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/main/JDPure.plugin
 https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/main/Amap/AmapPure.plugin, enabled=true
 https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/main/AppleNews/AppleNewsBilingual.plugin, enabled=true
 https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/main/Xianyu/XianyuPure.plugin, enabled=true
-https://raw.githubusercontent.com/Chaleyu/loon/main/plugins/AI-Node-Optimize.lpx, pin=true, enabled=true
+https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/refs/heads/main/plugins/AI-Node-Optimize.lpx, pin=true, enabled=true
 https://kelee.one/Tool/Loon/Lpx/Block_HTTPDNS.lpx, pin=true, enabled=true
 https://kelee.one/Tool/Loon/Lpx/BlockAdvertisers.lpx, pin=true, enabled=true
 https://kelee.one/Tool/Loon/Lpx/Sub-Store.lpx, enabled=true

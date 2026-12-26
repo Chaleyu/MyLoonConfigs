@@ -1,5 +1,5 @@
 /*
- * Loon cron 脚本：把「AI 优选节点」策略组切换到真正落地美国 / 日本 / 新加坡的最快节点
+ * Loon cron 脚本：为「AI 优选节点」选择实际出口在美国、日本、新加坡、台湾或韩国的最快节点
  *
  * 实现方式（对应 Loon Manual · Script API）：
  *   $httpClient.get({ url, timeout, node }) 的 node 参数可以指定本次请求走的节点，
@@ -7,10 +7,10 @@
  *   注意：Loon 的 $httpClient timeout 单位是毫秒（默认 5000ms）。
  *
  * 依赖：
- *   1. 策略组：AI 优选节点 = select,美国节点,日本节点,狮城节点（兼容旧名「AI 出口」）
+ *   1. 策略组：AI 优选节点 = select,美国节点,日本节点,狮城节点,台湾节点,韩国节点（兼容旧名「AI 出口」）
  *   2. 插件里挂 cron 触发（默认每 2 小时）
  *
- * 双判据（strict_google，默认开启）：出口 IP 归属为 US / JP / SG 后，再请求 google.com 确认
+ * 双判据（strict_google，默认开启）：出口 IP 归属为 US / JP / SG / TW / KR 后，再请求 google.com 确认
  *   没有被 302 到 google.com.hk（pref=hkredirect）；只有两项都通过才会被选中，并按延迟选最快。
  *
  * 组名做了空白/全角空格归一化匹配；如果策略组引用的是子策略组，会自动展开一层。
@@ -25,7 +25,7 @@
   var STRICT = OPT.strict_google === true || String(OPT.strict_google) === "true";
   var SKIP_HOURS = Number(OPT.skip_hours);
   if (!isFinite(SKIP_HOURS) || SKIP_HOURS <= 0) SKIP_HOURS = 48;
-  var PREFERRED_COUNTRIES = { US: true, JP: true, SG: true };
+  var PREFERRED_COUNTRIES = { US: true, JP: true, SG: true, TW: true, KR: true };
   function isPreferred(country) {
     return !!(country && PREFERRED_COUNTRIES[String(country).toUpperCase()]);
   }
@@ -140,7 +140,7 @@
       "策略组「" + GROUP + "」不存在",
       names.length
         ? "现有策略组：" + names.slice(0, 8).join(" / ") + (names.length > 8 ? " …" : "")
-        : "请先在配置 [Proxy Group] 添加：AI 优选节点 = select,美国节点"
+        : "请先在配置 [Proxy Group] 添加：AI 优选节点 = select,美国节点,日本节点,狮城节点,台湾节点,韩国节点"
     );
     return $done();
   }
@@ -198,7 +198,7 @@
         if (e && Number(e.skipUntil || 0) > Date.now()) { skipped += 1; return false; }
         return true;
       });
-      log("跳过开关=开 · 跳过 " + skipped + " 个（" + SKIP_HOURS + "h 内连续失败/不在 US/JP/SG）");
+      log("跳过开关=开 · 跳过 " + skipped + " 个（" + SKIP_HOURS + "h 内连续失败/不在 " + Object.keys(PREFERRED_COUNTRIES).join("/") + "）");
     } else {
       log("跳过开关=关 · 全量测试");
     }
