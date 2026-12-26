@@ -1,7 +1,7 @@
 # Google 分流规则（Loon Remote Rule / 规则订阅）
 #
 # 用法：在 Loon 的 [Remote Rule] 中添加（policy 换成你的策略组名）：
-#   https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/rules/Google.lsr, policy=AI 优选节点, tag=Google, enabled=true
+#   https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/rules/Google.lsr, policy=兜底后备策略, tag=Google, enabled=true
 #
 # 规则来源：blackmatrix7/ios_rule_script 的 Google.list（GPL-2.0）
 # https://github.com/blackmatrix7/ios_rule_script/blob/master/rule/Loon/Google/Google.list
@@ -9,7 +9,8 @@
 # 去重记录：移除被本文件 gvt1.com / gvt2.com 后缀覆盖的 8 条子域规则；
 #           deepmind.com 属 AI 服务，已移交 AI.lsr（本文件不再收录）。
 # 匹配范围：移除 5 条宽泛的域名关键词，改用下方已有的站点后缀以及 .google、recaptcha.com。
-# .google 覆盖 blog.google 和 registry.google。AI 和 YouTube 订阅须在本表之前。
+# .google 覆盖 blog.google 和 registry.google。AI、Media、Development 订阅须在本表之前。
+# Gemini 等专用域名由 AI.lsr 优先匹配。YouTube 的 5 条重复后缀已统一移入 Media.lsr。
 # 本文件作为该数据的衍生作品，整体按 GPL-2.0 分发（全文见仓库根目录 LICENSE-GPL-2.0）。
 
 # >>> GOOGLE-RULES-BEGIN
@@ -700,15 +701,10 @@ IP-CIDR6,2620:120:e000::/40,no-resolve
 # <<< GOOGLE-RULES-END
 
 # ── 补充：上游 Google 列表未收录、但同属 Google 资产的域名 ──
-# 保留独立使用本表时的 YouTube 回退规则。主配置优先使用 YouTube.lsr。
-DOMAIN-SUFFIX,googlevideo.com
+# Google 共享的图片和下载域名。YouTube 专用子域由 Media.lsr 优先匹配。
 DOMAIN-SUFFIX,ggpht.com
 DOMAIN-SUFFIX,gvt1.com
 DOMAIN-SUFFIX,gvt2.com
-DOMAIN-SUFFIX,withyoutube.com
-DOMAIN-SUFFIX,youtube.com
-DOMAIN-SUFFIX,youtu.be
-DOMAIN-SUFFIX,ytimg.com
 
 # ── 补充：Google 网段兜底（上游仅 4 条 v4 + 1 条 v6）──
 IP-CIDR,64.233.160.0/19,no-resolve
