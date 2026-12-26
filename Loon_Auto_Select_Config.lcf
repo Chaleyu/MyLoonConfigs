@@ -60,15 +60,13 @@ AI 优选节点 = select,美国节点,日本节点,狮城节点,img-url = https:
 # 服务策略。第一项是默认出口，各组独立选择，不影响 Apple 登录和 AI 自动优选。
 开发服务 = select,兜底后备策略,全球手动策略,香港时延优选,狮城时延优选,日本时延优选,美国时延优选,DIRECT
 系统下载 = select,DIRECT,兜底后备策略,全球手动策略
-YouTube = select,AI 优选节点,兜底后备策略,全球手动策略,香港时延优选,台湾时延优选,日本时延优选,狮城时延优选,美国时延优选
-国际影音 = select,兜底后备策略,全球手动策略,香港时延优选,台湾时延优选,日本时延优选,狮城时延优选,美国时延优选
+国际影音 = select,兜底后备策略,全球手动策略,香港时延优选,台湾时延优选,日本时延优选,狮城时延优选,美国时延优选,AI 优选节点
 Telegram = select,兜底后备策略,全球手动策略,香港时延优选,狮城时延优选,日本时延优选,美国时延优选
 
 [Rule]
 # 当配置文件中没有任何有效策略组时，Loon将使用内置的PROXY策略组
 # 当配置文件中存在有效的策略组时，内置的PROXY策略组将不再允许被调用，仅可使用用户配置的策略组
-# 配置文件已自带远程GEOIP, cn, DIRECT规则，请勿在此添加
-# 请勿修改远程CN REGION规则的排序甚至删除
+# 中国大陆 IP 由远程规则末尾的 CN REGION 判断，优先保留各服务的专用 IP 分流。
 # Apple 账户认证直连
 DOMAIN,idmsa.apple.com,DIRECT
 DOMAIN,account.apple.com,DIRECT
@@ -117,8 +115,19 @@ DOMAIN-SUFFIX,lan,DIRECT
 DOMAIN-SUFFIX,home.arpa,DIRECT
 DOMAIN-SUFFIX,localdomain,DIRECT
 DOMAIN-SUFFIX,localhost,DIRECT
+# LAN。仅匹配 IP 地址，不为域名额外触发解析。
+IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+IP-CIDR,100.64.0.0/10,DIRECT,no-resolve
 IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
 IP-CIDR,169.254.0.0/16,DIRECT,no-resolve
+IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
+IP-CIDR,192.0.0.0/24,DIRECT,no-resolve
+IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+IP-CIDR,198.18.0.0/15,DIRECT,no-resolve
+IP-CIDR6,::1/128,DIRECT,no-resolve
+IP-CIDR6,fc00::/7,DIRECT,no-resolve
+IP-CIDR6,fe80::/10,DIRECT,no-resolve
+# 系统联网探测
 DOMAIN,captive.apple.com,DIRECT
 DOMAIN,www.msftconnecttest.com,DIRECT
 DOMAIN,www.msftncsi.com,DIRECT
@@ -137,17 +146,15 @@ FINAL,兜底后备策略
 [Remote Rule]
 # 秋风先于业务域名匹配。只订阅规则，避免与同源的 Loon 插件重复加载。
 https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-Surge-RULE-SET.list, policy=REJECT, tag=AWAvenue, enabled=true
-# AI 在 Google 和开发服务之前，YouTube 在 Google 之前。Google 和 AI 沿用自动优选。
+# 先匹配 Gemini、Copilot、YouTube 和 Go 等专用域名，再匹配 Google 通用后缀。
 https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/rules/AI.lsr, policy=AI 优选节点, tag=AI, enabled=true
-https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/rules/YouTube.lsr, policy=YouTube, tag=YouTube, enabled=true
-https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/rules/Google.lsr, policy=AI 优选节点, tag=Google, enabled=true
+https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/refs/heads/main/rules/Media.lsr, policy=国际影音, tag=Media, enabled=true
 https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/rules/Development.lsr, policy=开发服务, tag=Development, enabled=true
+https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/refs/heads/main/rules/Google.lsr, policy=兜底后备策略, tag=Google, enabled=true
 https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/rules/SystemDownloads.lsr, policy=系统下载, tag=SystemDownloads, enabled=true
-https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/rules/Media.lsr, policy=国际影音, tag=Media, enabled=true
 https://rule.kelee.one/Loon/Telegram.lsr, policy=Telegram, tag=Telegram, enabled=true
-# 国内常用站点先按域名直连，其余仍由 LAN 和 CN REGION 按地址判断。
+# 国内域名表与 GEOIP 分别跟随上游更新。CN REGION 紧接 Domestic，放在所有订阅末尾。
 https://ruleset.skk.moe/List/non_ip/domestic.conf, policy=DIRECT, tag=Domestic, enabled=true
-https://kelee.one/Tool/Loon/Lsr/LAN_SPLITTER.lsr, policy=DIRECT, tag=LAN, enabled=true
 https://kelee.one/Tool/Loon/Lsr/REGION_SPLITTER.lsr, policy=DIRECT, tag=CN REGION, enabled=true
 
 [Host]

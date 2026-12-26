@@ -14,24 +14,28 @@ CASES = {
     ),
     "AI 优选节点": (
         "api.openai.com api.anthropic.com api.githubcopilot.com copilot-proxy.githubusercontent.com "
-        "notebooklm.google.com aistudio.google.com accounts.google.com www.google.com about.google"
-    ),
-    "YouTube": (
-        "www.youtube.com i.ytimg.com youtubei.googleapis.com r2---sn-8xgp1vo.googlevideo.com "
-        "www.youtube-nocookie.com"
+        "notebooklm.google.com aistudio.google.com gemini.google.com generativelanguage.googleapis.com "
+        "ai.google.dev antigravity.google deepmind.google"
     ),
     "开发服务": (
         "github.com github.githubassets.com api.github.com raw.githubusercontent.com "
         "objects.githubusercontent.com ghcr.io registry-1.docker.io "
-        "pypi.org static.crates.io registry.npmjs.org"
+        "pypi.org static.crates.io registry.npmjs.org proxy.golang.org sum.golang.org"
     ),
     "系统下载": (
         "apps.apple.com iosapps.itunes.apple.com updates.cdn-apple.com swcdn.apple.com "
         "download.windowsupdate.com officecdn.microsoft.com"
     ),
-    "国际影音": "www.netflix.com edge.nflxvideo.net www.disneyplus.com open.spotify.com www.twitch.tv",
-    "Telegram": "api.telegram.org t.me",
-    "兜底后备策略": "www.speedtest.net www.ookla.com www.stvidtest.net",
+    "国际影音": (
+        "www.youtube.com youtu.be i.ytimg.com youtubei.googleapis.com r2---sn-8xgp1vo.googlevideo.com "
+        "www.youtube-nocookie.com withyoutube.com yt3.googleusercontent.com yt4.ggpht.com "
+        "www.netflix.com edge.nflxvideo.net www.disneyplus.com open.spotify.com www.twitch.tv"
+    ),
+    "Telegram": "api.telegram.org t.me 149.154.167.50",
+    "兜底后备策略": (
+        "www.speedtest.net www.ookla.com www.stvidtest.net accounts.google.com www.google.com "
+        "about.google drive.google.com storage.googleapis.com lh3.googleusercontent.com golang.org"
+    ),
     "REJECT": (
         "ads.youtube.com ad.qq.com api-adservices.apple.com ads.google.cn adservice.google.com "
         "gateway.im.weibo.cn"
@@ -41,9 +45,10 @@ CASES = {
         "www.jd.com www.taobao.com gitee.com www.baidu.com weixin.qq.com pay.weixin.qq.com "
         "www.bilibili.com www.gov.cn registry.npmmirror.com mirrors.tuna.tsinghua.edu.cn "
         "api.brew.sh www.mathworks.com www.speedtest.cn speedtest.hk.chinamobile.com "
-        "sample.orb.local router.home.arpa printer.local router.lan 192.168.1.1"
+        "sample.orb.local router.home.arpa printer.local router.lan 223.5.5.5"
     ),
 }
+LAN = "10.1.2.3 100.64.0.1 172.16.0.1 192.0.0.1 192.168.1.1 198.18.0.1 ::1 fc00::1 fe80::1".split()
 
 
 def loon(*args):
@@ -92,6 +97,7 @@ def main():
 
     https = ("--protocol", "https", "--port", "443")
     samples = [(host, policy, https) for policy, hosts in CASES.items() for host in hosts.split()]
+    samples.extend((host, "DIRECT", https) for host in LAN)
     # 测试专用地址用于模拟 DNS 结果，检查宽泛关键词和端口规则有没有误命中。
     samples.extend([
         ("5.249.163.88", "全球手动策略", ("--protocol", "tcp", "--port", "6969")),
@@ -101,6 +107,8 @@ def main():
     for host, expected, options in samples:
         match = loon("rule", "match", host, *options, "--revision", revision)
         actual = match.get("policy") if match.get("status") == "matched" else match.get("status")
+        if host in LAN and match.get("source") != "local":
+            errors.append(f"{host} 未命中本地局域网规则")
         if expected == "REJECT" and str(actual).startswith("REJECT-"):
             continue
         if actual != expected:
