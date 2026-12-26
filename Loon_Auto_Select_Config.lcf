@@ -70,6 +70,31 @@ DOMAIN,account.apple.com,DIRECT
 # Apple GrandSlam 和 iLoader 的 Anisette 服务器使用同一代理策略
 DOMAIN,gsa.apple.com,全球手动策略
 DOMAIN,ani.iloader.app,全球手动策略
+# SideStore Anisette 服务器目录和服务地址（https://servers.sidestore.io/servers.json）
+DOMAIN,servers.sidestore.io,全球手动策略
+DOMAIN,ani.sidestore.io,全球手动策略
+DOMAIN,ani.sidestore.app,全球手动策略
+DOMAIN,ani.sidestore.zip,全球手动策略
+DOMAIN,ani.846969.xyz,全球手动策略
+DOMAIN,new.ani.sidestore.io,全球手动策略
+DOMAIN,mac-ani.jkcoxson.com,全球手动策略
+DOMAIN,ani.jkcoxson.com,全球手动策略
+DOMAIN,win.ani.sidestore.io,全球手动策略
+DOMAIN,ani.npeg.us,全球手动策略
+DOMAIN,anisette.wedotstud.io,全球手动策略
+DOMAIN,ani.xu30.top,全球手动策略
+DOMAIN,ani.owoellen.rocks,全球手动策略
+DOMAIN,ani.idevicehacked.com,全球手动策略
+DOMAIN,ani.neoarz.com,全球手动策略
+DOMAIN,ani3server.fly.dev,全球手动策略
+DOMAIN,ani.jaydenha.uk,全球手动策略
+DOMAIN,anisette.crystall1ne.dev,全球手动策略
+DOMAIN,omni.ethxn.xyz,全球手动策略
+DOMAIN,ani.sjwon0368.dpdns.org,全球手动策略
+DOMAIN,ani.uwucloud.fun,全球手动策略
+DOMAIN,anisette.lillq.me,全球手动策略
+# Macley 仅使用清单指定的 IP 和端口
+AND,((DEST-PORT,6969),(IP-CIDR,5.249.163.88/32,no-resolve)),全球手动策略
 # MathWorks / MATLAB 直连（许可、登录与在线服务）
 DOMAIN-SUFFIX,mathworks.com,DIRECT
 DOMAIN-SUFFIX,mathworks.cn,DIRECT
@@ -115,6 +140,12 @@ https://raw.githubusercontent.com/xingjiu29/LuckinCoffee/refs/heads/main/LuckinC
 https://raw.githubusercontent.com/xingjiu29/Umetrip/refs/heads/main/umetrip.plugin, enabled=true
 https://raw.githubusercontent.com/xingjiu29/Taobao/refs/heads/main/Taobao.plugin, enabled=true
 https://raw.githubusercontent.com/xingjiu29/H-Would-Group/refs/heads/main/H%20Would%20Group.plugin, enabled=true
+https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/main/WeiboPure.plugin, enabled=true
+https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/main/PDDPure.plugin, enabled=true
+https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/main/JDPure.plugin, enabled=true
+https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/main/Amap/AmapPure.plugin, enabled=true
+https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/main/AppleNews/AppleNewsBilingual.plugin, enabled=true
+https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/main/Xianyu/XianyuPure.plugin, enabled=true
 https://raw.githubusercontent.com/Chaleyu/loon/main/plugins/AI-Node-Optimize.lpx, pin=true, enabled=true
 https://kelee.one/Tool/Loon/Lpx/Block_HTTPDNS.lpx, pin=true, enabled=true
 https://kelee.one/Tool/Loon/Lpx/BlockAdvertisers.lpx, pin=true, enabled=true
