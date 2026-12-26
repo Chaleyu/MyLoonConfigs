@@ -64,11 +64,11 @@ AI 优选节点 = select,美国节点,日本节点,狮城节点,img-url = https:
 # 当配置文件中存在有效的策略组时，内置的PROXY策略组将不再允许被调用，仅可使用用户配置的策略组
 # 配置文件已自带远程GEOIP, cn, DIRECT规则，请勿在此添加
 # 请勿修改远程CN REGION规则的排序甚至删除
-# Apple 账户登录与认证直连（含 iLoader）
-DOMAIN,gsa.apple.com,DIRECT
+# Apple 账户认证直连
 DOMAIN,idmsa.apple.com,DIRECT
 DOMAIN,account.apple.com,DIRECT
-# iLoader 的 Anisette 认证服务器走代理
+# Apple GrandSlam 和 iLoader 的 Anisette 服务器使用同一代理策略
+DOMAIN,gsa.apple.com,全球手动策略
 DOMAIN,ani.iloader.app,全球手动策略
 # MathWorks / MATLAB 直连（许可、登录与在线服务）
 DOMAIN-SUFFIX,mathworks.com,DIRECT
@@ -107,7 +107,15 @@ iosapps.itunes.apple.com = iosapps.itunes.apple.com.download.ks-cdn.com
 [Script]
 
 [Plugin]
-https://raw.githubusercontent.com/Chaleyu/loon/main/plugins/AI-Node-Optimize.lpx, pin=true,enabled=true
+https://raw.githubusercontent.com/xingjiu29/Damai/refs/heads/main/Damai.plugin, enabled=true
+https://raw.githubusercontent.com/xingjiu29/Starbucks/refs/heads/main/Starbucks.plugin, enabled=true
+https://raw.githubusercontent.com/xingjiu29/McDonalds/refs/heads/main/McDonalds.plugin, enabled=true
+https://raw.githubusercontent.com/xingjiu29/Atour/refs/heads/main/Atour.plugin, enabled=true
+https://raw.githubusercontent.com/xingjiu29/LuckinCoffee/refs/heads/main/LuckinCoffee.plugin, enabled=true
+https://raw.githubusercontent.com/xingjiu29/Umetrip/refs/heads/main/umetrip.plugin, enabled=true
+https://raw.githubusercontent.com/xingjiu29/Taobao/refs/heads/main/Taobao.plugin, enabled=true
+https://raw.githubusercontent.com/xingjiu29/H-Would-Group/refs/heads/main/H%20Would%20Group.plugin, enabled=true
+https://raw.githubusercontent.com/Chaleyu/loon/main/plugins/AI-Node-Optimize.lpx, pin=true, enabled=true
 https://kelee.one/Tool/Loon/Lpx/Block_HTTPDNS.lpx, pin=true, enabled=true
 https://kelee.one/Tool/Loon/Lpx/BlockAdvertisers.lpx, pin=true, enabled=true
 https://kelee.one/Tool/Loon/Lpx/Sub-Store.lpx, enabled=true
