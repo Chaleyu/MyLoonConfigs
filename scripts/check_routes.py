@@ -31,6 +31,7 @@ CASES = {
     ),
     "国际影音": "www.netflix.com edge.nflxvideo.net www.disneyplus.com open.spotify.com www.twitch.tv",
     "Telegram": "api.telegram.org t.me",
+    "兜底后备策略": "www.speedtest.net www.ookla.com www.stvidtest.net",
     "REJECT": (
         "ads.youtube.com ad.qq.com api-adservices.apple.com ads.google.cn adservice.google.com "
         "gateway.im.weibo.cn"
@@ -39,7 +40,7 @@ CASES = {
         "account.apple.com idmsa.apple.com captive.apple.com www.msftconnecttest.com "
         "www.jd.com www.taobao.com gitee.com www.baidu.com weixin.qq.com pay.weixin.qq.com "
         "www.bilibili.com www.gov.cn registry.npmmirror.com mirrors.tuna.tsinghua.edu.cn "
-        "api.brew.sh www.mathworks.com "
+        "api.brew.sh www.mathworks.com www.speedtest.cn speedtest.hk.chinamobile.com "
         "sample.orb.local router.home.arpa printer.local router.lan 192.168.1.1"
     ),
 }

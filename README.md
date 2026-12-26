@@ -14,6 +14,7 @@
 | [Apple、Windows 和 Office 下载](rules/SystemDownloads.lsr) | DIRECT | 下载慢时可切换系统下载组 |
 | [Netflix、Disney+、Spotify、Twitch](rules/Media.lsr) | 兜底后备策略 | 在国际影音组选择地区 |
 | Telegram | 兜底后备策略 | 在 Telegram 组独立选择 |
+| Speedtest 国际版 | 兜底后备策略 | 本地匹配 `speedtest.net`、`ookla.com` 和 `stvidtest.net`，其他测速站按常规规则分流 |
 | 国内常用域名、局域网、中国大陆 IP | DIRECT | Domestic、LAN、CN REGION |
 | 其他流量 | 兜底后备策略 | 依次检查香港、台湾、日本、韩国、新加坡和美国的时延优选组 |
 

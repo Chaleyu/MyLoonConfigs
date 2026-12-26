@@ -125,9 +125,13 @@ DOMAIN,www.msftncsi.com,DIRECT
 DOMAIN,dns.msftncsi.com,DIRECT
 DOMAIN,connectivitycheck.platform.hicloud.com,DIRECT
 PROCESS-NAME,Windows App,DIRECT
-# 落地自动切换：测速请求固定走「AI 优选节点」当前选中的节点
+# AI 节点优选的出口 IP 查询
 DOMAIN,ipinfo.io,AI 优选节点
 DOMAIN,ipapi.co,AI 优选节点
+# Speedtest 国际版核心域名。各运营商自有测速域名按常规规则分流。
+DOMAIN-SUFFIX,speedtest.net,兜底后备策略
+DOMAIN-SUFFIX,ookla.com,兜底后备策略
+DOMAIN-SUFFIX,stvidtest.net,兜底后备策略
 FINAL,兜底后备策略
 
 [Remote Rule]
@@ -141,7 +145,6 @@ https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/rules/Development.l
 https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/rules/SystemDownloads.lsr, policy=系统下载, tag=SystemDownloads, enabled=true
 https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/rules/Media.lsr, policy=国际影音, tag=Media, enabled=true
 https://rule.kelee.one/Loon/Telegram.lsr, policy=Telegram, tag=Telegram, enabled=true
-https://kelee.one/Tool/Loon/Lsr/SpeedtestInternational.lsr, policy=兜底后备策略, tag=Speedtest Intl, enabled=true
 # 国内常用站点先按域名直连，其余仍由 LAN 和 CN REGION 按地址判断。
 https://ruleset.skk.moe/List/non_ip/domestic.conf, policy=DIRECT, tag=Domestic, enabled=true
 https://kelee.one/Tool/Loon/Lsr/LAN_SPLITTER.lsr, policy=DIRECT, tag=LAN, enabled=true
