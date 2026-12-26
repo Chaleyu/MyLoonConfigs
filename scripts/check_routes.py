@@ -17,22 +17,16 @@ CASES = {
         "notebooklm.google.com aistudio.google.com gemini.google.com generativelanguage.googleapis.com "
         "ai.google.dev antigravity.google deepmind.google"
     ),
-    "开发服务": (
+    "兜底后备策略": (
         "github.com github.githubassets.com api.github.com raw.githubusercontent.com "
         "objects.githubusercontent.com ghcr.io registry-1.docker.io "
-        "pypi.org static.crates.io registry.npmjs.org proxy.golang.org sum.golang.org"
-    ),
-    "系统下载": (
+        "pypi.org static.crates.io registry.npmjs.org proxy.golang.org sum.golang.org "
         "apps.apple.com iosapps.itunes.apple.com updates.cdn-apple.com swcdn.apple.com "
-        "download.windowsupdate.com officecdn.microsoft.com"
-    ),
-    "国际影音": (
+        "download.windowsupdate.com officecdn.microsoft.com dl.delivery.mp.microsoft.com "
         "www.youtube.com youtu.be i.ytimg.com youtubei.googleapis.com r2---sn-8xgp1vo.googlevideo.com "
         "www.youtube-nocookie.com withyoutube.com yt3.googleusercontent.com yt4.ggpht.com "
-        "www.netflix.com edge.nflxvideo.net www.disneyplus.com open.spotify.com www.twitch.tv"
-    ),
-    "Telegram": "api.telegram.org t.me 149.154.167.50",
-    "兜底后备策略": (
+        "www.netflix.com edge.nflxvideo.net www.disneyplus.com open.spotify.com www.twitch.tv "
+        "api.telegram.org t.me 149.154.167.50 "
         "www.speedtest.net www.ookla.com www.stvidtest.net accounts.google.com www.google.com "
         "about.google drive.google.com storage.googleapis.com lh3.googleusercontent.com golang.org"
     ),
@@ -96,6 +90,7 @@ def main():
             errors.append(f"{name} 未启用、为空或策略与模板不一致")
 
     https = ("--protocol", "https", "--port", "443")
+    fallback_hosts = set(CASES["兜底后备策略"].split())
     samples = [(host, policy, https) for policy, hosts in CASES.items() for host in hosts.split()]
     samples.extend((host, "DIRECT", https) for host in LAN)
     # 测试专用地址用于模拟 DNS 结果，检查宽泛关键词和端口规则有没有误命中。
@@ -109,6 +104,8 @@ def main():
         actual = match.get("policy") if match.get("status") == "matched" else match.get("status")
         if host in LAN and match.get("source") != "local":
             errors.append(f"{host} 未命中本地局域网规则")
+        if host in fallback_hosts and match.get("type") == "FINAL":
+            errors.append(f"{host} 仅命中 FINAL，未命中服务规则")
         if expected == "REJECT" and str(actual).startswith("REJECT-"):
             continue
         if actual != expected:
