@@ -64,6 +64,10 @@ AI 优选节点 = select,美国节点,日本节点,狮城节点,img-url = https:
 # 当配置文件中存在有效的策略组时，内置的PROXY策略组将不再允许被调用，仅可使用用户配置的策略组
 # 配置文件已自带远程GEOIP, cn, DIRECT规则，请勿在此添加
 # 请勿修改远程CN REGION规则的排序甚至删除
+# Apple 账户登录与认证直连（含 iLoader）
+DOMAIN,gsa.apple.com,DIRECT
+DOMAIN,idmsa.apple.com,DIRECT
+DOMAIN,account.apple.com,DIRECT
 # MathWorks / MATLAB 直连（许可、登录与在线服务）
 DOMAIN-SUFFIX,mathworks.com,DIRECT
 DOMAIN-SUFFIX,mathworks.cn,DIRECT
