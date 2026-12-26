@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | Apple GrandSlam、iLoader 和 SideStore 的 Anisette | 全球手动策略 | 在同一组里选择节点，保持认证出口一致 |
 | `account.apple.com`、`idmsa.apple.com` | DIRECT | 本地精确匹配 |
-| [AI](rules/AI.lsr)，包括 Gemini、NotebookLM 和 Copilot | AI 优选节点 | [节点优选插件](plugins/AI-Node-Optimize.lpx) 默认每两小时检测美国、日本、新加坡、台湾和韩国的出口，选择合格节点中延迟最低的一个 |
+| [AI](rules/AI.lsr)，包括 Antigravity、Gemini、ChatGPT、Claude 和 Copilot | AI 优选节点 | [节点优选插件](plugins/AI-Node-Optimize.lpx) 每两小时优先选择可访问服务更多的节点，数量相同时选择平均响应时间更短的节点 |
 | [Google 通用服务](rules/Google.lsr)、[开发服务](rules/Development.lsr)、[YouTube 等国际影音](rules/Media.lsr)、Telegram | 兜底后备策略 | 共用后备组，按地区顺序自动切换 |
 | [Apple、Windows 和 Office 下载](rules/SystemDownloads.lsr) | 兜底后备策略 | 更新和下载会消耗代理流量 |
 | Speedtest 国际版 | 兜底后备策略 | 本地匹配 `speedtest.net`、`ookla.com` 和 `stvidtest.net`，其他测速站按常规规则分流 |
@@ -16,10 +16,21 @@
 | 国内常用域名、中国大陆 IP | DIRECT | Domestic 按域名匹配，CN REGION 最后按 IP 匹配 |
 | 其他流量 | 兜底后备策略 | 依次检查香港、台湾、日韩、新加坡和美国。日本与韩国节点在同一组内比较延迟 |
 
+## AI 节点优选
+
+[优选脚本](scripts/ai-exit-optimize.js) 默认每两小时运行一次。检测期间每个请求单独指定节点，当前出口保持不变。
+
+1. 通过 `ipinfo.io` 查询出口，失败时再查询 `ipapi.co`。仅测试实际出口在美国、日本、新加坡、台湾或韩国的节点。可选的「跳过持续失败节点」只针对连续两轮出口检测失败或地区不符的节点，默认暂停 48 小时。
+2. 对 [Antigravity](https://antigravity.google.com/)、[Gemini](https://gemini.google.com/app)、[ChatGPT](https://chatgpt.com/) 和 [Claude](https://claude.ai/) 的公开页面发起 HEAD 请求。按成功数降序、成功请求的平均耗时升序排列，IP 查询耗时不计入评分。
+3. 按顺序复核最多 3 个候选节点。只对初测通过的服务发起 GET，检查 HTTP 200 和产品页面标题。登录跳转、验证页、地区限制、限流和网络错误均不计入通过数。复核后按通过数和对应的平均 HEAD 耗时重新比较，至少通过 3 项才可选中。
+4. 没有合格节点或检测中用户已切换节点时保留当前选择。初测最多并行检测 8 个节点，达到时间上限时优先在下轮检测遗漏的节点。
+
+脚本不发送登录凭据，不调用模型。结果衡量公开网页可达性，无法确认账户权益或模型可用性。通知列出最终通过的服务，脚本日志中的 `HEAD_OK` 表示仅通过初测，`OK` 表示已通过页面复核。
+
 ## 规则顺序
 
 - [秋风广告规则](https://github.com/TG-Twilight/AWAvenue-Ads-Rule) 位于规则订阅首位，按[作者的 Loon 指南](https://awavenue.top/Loon.html)使用 RULE-SET 和 `REJECT`。无需再装同源插件。根据 [Loon 匹配优先级](https://nsloon.app/docs/Rule/)，本地和插件的域名规则可优先命中。京东、微博等插件的直连例外仍然有效。
-- AI 排在 Google 和 Development 之前，保留 Gemini、Copilot 的专用出口。影音、开发、Google、系统下载和 Telegram 各自保留规则订阅，直接使用兜底后备策略，即使域名解析到国内 IP 也能优先匹配。
+- AI 排在 Google 和 Development 之前，保留 Gemini、Copilot 的专用出口。Antigravity 网页版 `antigravity.google.com` 与 API 共用 AI 优选节点。影音、开发、Google、系统下载和 Telegram 各自保留规则订阅，直接使用兜底后备策略，即使域名解析到国内 IP 也能优先匹配。
 - [Sukka 的国内域名表](https://ruleset.skk.moe/List/non_ip/domestic.conf) 直接跟随上游更新。CN REGION 紧随其后，是最后一份订阅，执行 `GEOIP,CN,DIRECT`。这样可以保留服务专用 IP 规则的优先级，无需为追加一行维护国内域名表的副本。未命中的流量使用 `FINAL`。
 
 分组参考 [ACL4SSR](https://github.com/ACL4SSR/ACL4SSR/blob/master/Clash/config/ACL4SSR_Online_Full.ini)，域名分类参考 [v2fly/domain-list-community](https://github.com/v2fly/domain-list-community)，域名与 IP 的分流顺序参考 [Loyalsoldier/clash-rules](https://github.com/Loyalsoldier/clash-rules) 和 [SukkaW/Surge](https://github.com/SukkaW/Surge)。AI、Google 的上游来源和许可见各自文件头。
@@ -33,3 +44,5 @@ python3 scripts/check_routes.py
 ```
 
 脚本用 Loon 校验仓库模板，在当前运行的配置中检查订阅是否启用、规则是否加载、策略是否符合预期，并模拟常用域名和端口的匹配。它不会替换配置、切换节点或访问测试站点。要确认实际出口，可以在 Loon 请求记录中查看对应连接的策略路径。
+
+安装 Node.js 后，运行 `node --test scripts/test_ai_optimizer.js` 可离线验证节点排名、异常响应、超时和保留当前选择的逻辑。

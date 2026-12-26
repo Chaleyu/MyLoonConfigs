@@ -15,7 +15,8 @@ CASES = {
     "AI 优选节点": (
         "api.openai.com api.anthropic.com api.githubcopilot.com copilot-proxy.githubusercontent.com "
         "notebooklm.google.com aistudio.google.com gemini.google.com generativelanguage.googleapis.com "
-        "ai.google.dev antigravity.google deepmind.google"
+        "ai.google.dev antigravity.google antigravity.google.com antigravity-pa.googleapis.com "
+        "antigravity.googleapis.com cloudcode-pa.googleapis.com deepmind.google chatgpt.com claude.ai"
     ),
     "兜底后备策略": (
         "github.com github.githubassets.com api.github.com raw.githubusercontent.com "
@@ -104,6 +105,8 @@ def main():
         actual = match.get("policy") if match.get("status") == "matched" else match.get("status")
         if host in LAN and match.get("source") != "local":
             errors.append(f"{host} 未命中本地局域网规则")
+        if host == "antigravity.google.com" and (match.get("type"), match.get("key")) != ("DOMAIN", host):
+            errors.append(f"{host} 未命中 Antigravity 网页版精确规则")
         if host in fallback_hosts and match.get("type") == "FINAL":
             errors.append(f"{host} 仅命中 FINAL，未命中服务规则")
         if expected == "REJECT" and str(actual).startswith("REJECT-"):

@@ -1,16 +1,16 @@
 # AI 分流规则（Loon Remote Rule / 规则订阅）
 #
 # 用法：在 Loon 的 [Remote Rule] 中添加（policy 换成你的策略组名）：
-#   https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/rules/AI.lsr, policy=AI 优选节点, tag=AI, enabled=true
+#   https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/refs/heads/main/rules/AI.lsr, policy=AI 优选节点, tag=AI, enabled=true
 #
 # 规则来源：fmz200/wool_scripts 的 Loon/rule/AI.list
 # https://github.com/fmz200/wool_scripts/blob/main/Loon/rule/AI.list
-# 数据版本：2026-11-28 02:10:00，去重后 124 条（DOMAIN 58 + DOMAIN-SUFFIX 62 + IP 2 + 逻辑 2）
+# 上游版本为 2026-11-28 02:10:00，本地补充 Antigravity 网页版后共 125 条（DOMAIN 59 + DOMAIN-SUFFIX 62 + IP 2 + 逻辑 2）
 # 整理方式：按厂商分组，组内按 DOMAIN → DOMAIN-SUFFIX → IP-CIDR → IP-CIDR6 → 逻辑规则 排序，
 #           统一 AND 组合规则写法；相对上游的变化见下方「去重记录」。
 # 去重记录：删除被本文件同后缀覆盖的 4 条子域（DOMAIN,api.githubcopilot.com、DOMAIN,chat.mistral.ai、DOMAIN,console.mistral.ai、DOMAIN,api.x.ai）；
 #           deepmind.com 原在 Google.lsr，属 AI 服务，已移交本文件并升级为 DOMAIN-SUFFIX。
-# 版权归上游作者（lodepuly、fmz200）所有，本文件仅为格式重排的衍生版本。
+# 版权归上游作者（lodepuly、fmz200）所有，本文件在上游基础上整理并补充规则。
 #
 # 收录标准（沿用上游）：国内直连不可用、必须走代理节点的 AI 服务。
 # 已排除：Trae、Manus、Cursor、JetBrains AI、Windsurf / Codeium / Devin、
@@ -75,6 +75,7 @@ DOMAIN,aistudio.google.com
 DOMAIN,alkalicore-pa.clients6.google.com
 DOMAIN,alkalimakersuite-pa.clients6.google.com
 DOMAIN,antigravity-pa.googleapis.com
+DOMAIN,antigravity.google.com
 DOMAIN,antigravity.googleapis.com
 DOMAIN,appsgenaiserver-pa.clients6.google.com
 DOMAIN,appsgenaiserver-pa.googleapis.com

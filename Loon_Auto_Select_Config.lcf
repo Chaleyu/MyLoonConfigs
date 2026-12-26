@@ -141,7 +141,7 @@ FINAL,兜底后备策略
 # 秋风先于业务域名匹配。只订阅规则，避免与同源的 Loon 插件重复加载。
 https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-Surge-RULE-SET.list, policy=REJECT, tag=AWAvenue, enabled=true
 # 先匹配 Gemini 和 Copilot，避免被 Google、GitHub 通用后缀覆盖。
-https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/rules/AI.lsr, policy=AI 优选节点, tag=AI, enabled=true
+https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/refs/heads/main/rules/AI.lsr, policy=AI 优选节点, tag=AI, enabled=true
 # 以下服务统一走后备策略，优先于国内域名和中国大陆 IP 直连规则。
 https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/refs/heads/main/rules/Media.lsr, policy=兜底后备策略, tag=Media, enabled=true
 https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/rules/Development.lsr, policy=兜底后备策略, tag=Development, enabled=true
@@ -175,7 +175,7 @@ https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/main/JDPure.plugin
 https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/main/Amap/AmapPure.plugin, enabled=true
 https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/main/AppleNews/AppleNewsBilingual.plugin, enabled=true
 https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/main/Xianyu/XianyuPure.plugin, enabled=true
-https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/refs/heads/main/plugins/AI-Node-Optimize.lpx, pin=true, enabled=true
+https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/plugins/AI-Node-Optimize.lpx?v=20261226-2, pin=true, enabled=true
 https://kelee.one/Tool/Loon/Lpx/Block_HTTPDNS.lpx, pin=true, enabled=true
 https://kelee.one/Tool/Loon/Lpx/BlockAdvertisers.lpx, pin=true, enabled=true
 https://kelee.one/Tool/Loon/Lpx/Sub-Store.lpx, enabled=true

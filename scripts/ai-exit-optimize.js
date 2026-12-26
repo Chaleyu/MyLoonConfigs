@@ -1,19 +1,7 @@
 /*
- * Loon cron 脚本：为「AI 优选节点」选择实际出口在美国、日本、新加坡、台湾或韩国的最快节点
- *
- * 实现方式（对应 Loon Manual · Script API）：
- *   $httpClient.get({ url, timeout, node }) 的 node 参数可以指定本次请求走的节点，
- *   所以不需要切换策略组就能逐节点测出口；全部测完再 setSelectPolicy 选最优。
- *   注意：Loon 的 $httpClient timeout 单位是毫秒（默认 5000ms）。
- *
- * 依赖：
- *   1. 策略组：AI 优选节点 = select,美国节点,日本节点,狮城节点,台湾节点,韩国节点（兼容旧名「AI 出口」）
- *   2. 插件里挂 cron 触发（默认每 2 小时）
- *
- * 双判据（strict_google，默认开启）：出口 IP 归属为 US / JP / SG / TW / KR 后，再请求 google.com 确认
- *   没有被 302 到 google.com.hk（pref=hkredirect）；只有两项都通过才会被选中，并按延迟选最快。
- *
- * 组名做了空白/全角空格归一化匹配；如果策略组引用的是子策略组，会自动展开一层。
+ * Loon 定时任务。通过 node 为每次请求指定候选节点，不在测试期间切换策略。
+ * 先核对实际出口，再按公开 AI 网页的可访问数量和响应头平均耗时排序。
+ * 不携带账户凭据，不调用模型。配套参数见 plugins/AI-Node-Optimize.lpx。
  * 作者：chale
  */
 (function () {
@@ -22,15 +10,12 @@
   var STORE = "node_landing";
   var OPT = (typeof $argument === "object" && $argument !== null) ? $argument : {};
   var SKIP_BAD = OPT.skip_bad === true || String(OPT.skip_bad) === "true";
-  var STRICT = OPT.strict_google === true || String(OPT.strict_google) === "true";
   var SKIP_HOURS = Number(OPT.skip_hours);
   if (!isFinite(SKIP_HOURS) || SKIP_HOURS <= 0) SKIP_HOURS = 48;
   var PREFERRED_COUNTRIES = { US: true, JP: true, SG: true, TW: true, KR: true };
   function isPreferred(country) {
     return !!(country && PREFERRED_COUNTRIES[String(country).toUpperCase()]);
   }
-  var MAX_MS = 240 * 1000;      // 整轮时间预算
-  var HTTP_TIMEOUT = 6000;      // 毫秒
   var ENDPOINTS = [
     "https://ipinfo.io/json?t=",
     "https://ipapi.co/json/?t="
@@ -71,45 +56,12 @@
     return null;
   }
 
-  function countryOf(text) {
-    var d = parse(text);
-    if (!d || typeof d !== "object") return null;
-    return d.country || d.country_code || null;
-  }
-
-  function ipOf(text) {
-    var d = parse(text);
-    return (d && (d.ip || d.query)) || null;
-  }
-
-  function cityOf(text) {
-    var d = parse(text);
-    return (d && (d.city || d.region)) || "";
-  }
-
-  function orgOf(text) {
-    var d = parse(text);
+  function orgOf(d) {
     if (!d) return "";
     var asn = d.asn ? (/^AS/i.test(String(d.asn)) ? String(d.asn) : "AS" + d.asn) : "";
     var org = d.org || d.organization || d.isp || d.asn_organization || "";
     if (asn && org && String(org).indexOf(asn) === 0) org = String(org).slice(asn.length).trim();
     return [asn, org].filter(function (v) { return v; }).join(" ");
-  }
-
-  function storeMerge(name, patch) {
-    if (typeof $persistentStore === "undefined") return;
-    var all = {};
-    try { all = parse($persistentStore.read(STORE) || "{}") || {}; } catch (e) { all = {}; }
-    var old = all[name] || {};
-    for (var k in patch) { if (Object.prototype.hasOwnProperty.call(patch, k)) old[k] = patch[k]; }
-    all[name] = old;
-    var keys = Object.keys(all);
-    if (keys.length > 200) {
-      keys.sort(function (a, b) { return (all[a].ts || 0) - (all[b].ts || 0); })
-        .slice(0, keys.length - 200)
-        .forEach(function (k) { delete all[k]; });
-    }
-    try { $persistentStore.write(JSON.stringify(all), STORE); } catch (e) {}
   }
 
   function readStore() {
@@ -118,15 +70,15 @@
     return all;
   }
 
-  if (typeof $config === "undefined" || typeof $config.getSubPolicies !== "function") {
+  if (typeof $config === "undefined" || typeof $config.getSubPolicies !== "function" ||
+      typeof $httpClient === "undefined" || typeof $httpClient.head !== "function") {
     if (typeof $notification !== "undefined") {
-      $notification.post("AI 落地自动切换", "脚本 API 不可用", "当前 Loon 版本不支持 $config，请升级");
+      $notification.post("AI 落地自动切换", "脚本 API 不可用", "请确认 Loon 支持策略组查询与 HTTP HEAD 请求");
     }
     return $done();
   }
 
   var names = groupNames();
-  log("启动 · 策略组总数=" + names.length + " · 列表=" + names.join(" | "));
   var groupName = null;
   for (var ai = 0; ai < GROUP_ALIASES.length && !groupName; ai++) {
     groupName = resolveName(GROUP_ALIASES[ai], names);
@@ -188,164 +140,239 @@
     });
   }
 
-  function start(allNodes) {
-    var nodes = allNodes;
-    var skipped = 0;
-    if (SKIP_BAD) {
-      var history = readStore();
-      nodes = nodes.filter(function (n) {
-        var e = history[n];
-        if (e && Number(e.skipUntil || 0) > Date.now()) { skipped += 1; return false; }
-        return true;
-      });
-      log("跳过开关=开 · 跳过 " + skipped + " 个（" + SKIP_HOURS + "h 内连续失败/不在 " + Object.keys(PREFERRED_COUNTRIES).join("/") + "）");
-    } else {
-      log("跳过开关=关 · 全量测试");
-    }
-    if (!nodes.length) {
-      log("没有可用节点，退出");
-      $notification.post(
-        "AI 落地自动切换",
-        "策略组「" + groupName + "」没有可用节点",
-        "现有策略组：" + names.slice(0, 6).join(" / ")
-      );
-      return $done();
-    }
+  // 只访问公开页面。HEAD 用于计时，GET 只复核排名靠前的节点。
+  var SERVICES = [
+    { name: "Antigravity", url: "https://antigravity.google.com/" },
+    { name: "Gemini", url: "https://gemini.google.com/app" },
+    { name: "ChatGPT", url: "https://chatgpt.com/" },
+    { name: "Claude", url: "https://claude.ai/" }
+  ];
+  var MIN_PASS = 3;
+  var MAX_VERIFY = 3;
+  var WORKERS = 8;
+  var started = Date.now();
+  var scanDeadline = started + 210000;
+  var verifyDeadline = started + 265000; // 插件限时 300 秒，留出保存和通知时间
 
-    var startTime = Date.now();
+  function request(name, url, method, deadline, accept, done) {
+    var start = Date.now();
+    var remaining = deadline - start;
+    if (remaining < 250) return done(null);
+    var options = {
+      url: url, node: name, timeout: Math.min(8000, remaining),
+      "auto-redirect": false, "auto-cookie": false, insecure: false,
+      headers: { "Accept": accept, "Cache-Control": "no-cache", "Accept-Language": "en-US,en;q=0.8" }
+    };
+    $httpClient[method](options, function (err, resp, body) {
+      var headers = {};
+      Object.keys((resp && resp.headers) || {}).forEach(function (key) {
+        headers[key.toLowerCase()] = String(resp.headers[key]);
+      });
+      done({
+        code: Number(resp && (resp.status || resp.statusCode)) || 0,
+        error: !!err, headers: headers, body: typeof body === "string" ? body : "",
+        ms: Math.max(0, Date.now() - start)
+      });
+    });
+  }
+
+  function exitInfo(name, index, done) {
+    request(name, ENDPOINTS[index] + Date.now(), "get", scanDeadline, "application/json", function (r) {
+      if (!r) return done(null);
+      var data = !r.error && r.code === 200 && parse(r.body);
+      var country = String(data && (data.country_code || data.country) || "").toUpperCase();
+      if (!/^[A-Z]{2}$/.test(country) || !data.ip) {
+        if (index + 1 < ENDPOINTS.length) return exitInfo(name, index + 1, done);
+        return done({ country: "", ip: "", city: "", org: "" });
+      }
+      done({ country: country, ip: data.ip, city: data.city || data.region || "", org: orgOf(data) });
+    });
+  }
+
+  // 只有核对过产品标题的页面才算通过。地区限制需要明确提示，不能从 403 直接推断。
+  function classify(site, r, verify) {
+    var location = r.headers.location || "";
+    var title = (/<title\b[^>]*>([^<]*)<\/title>/i.exec(r.body) || [])[1] || "";
+    var hint = location + " " + title + " " + (r.body.length < 4096 ? r.body : "");
+    if (r.code === 429) return "RATE_LIMIT";
+    if (/unsupported[_ -](country|region|location)|location_not_eligible|not (?:yet )?available in (?:your|this) (country|region|location)/i.test(hint)) return "REGION";
+    if (r.headers["cf-mitigated"] === "challenge" || /just a moment|captcha|verify you are human/i.test(title)) return "CHALLENGE";
+    if (r.code === 401 || /accounts\.google\.com|\/(?:login|signin|sign-in)\b/i.test(location)) return "LOGIN";
+    if (r.code === 403) return "FORBIDDEN";
+    if (r.code >= 300 && r.code < 400) return "REDIRECT";
+    if (r.code && r.code !== 200) return "HTTP_" + r.code;
+    if (r.error || !r.code) return "NETWORK";
+    if (r.headers["content-type"] && !/text\/html/i.test(r.headers["content-type"])) return "CONTENT";
+    if (!verify) return "HEAD_OK";
+    if (/access denied|unavailable|blocked|error|sign in|log in/i.test(title)) return "BLOCKED";
+    return title.toLowerCase().indexOf(site.name.toLowerCase()) >= 0 ? "OK" : "CONTENT";
+  }
+
+  function checkSite(row, site, verify, done) {
+    request(row.name, site.url, verify ? "get" : "head", verify ? verifyDeadline : scanDeadline, "text/html", function (r) {
+      if (!r) return done(false);
+      var result = row.services[site.name] || {};
+      result.state = classify(site, r, verify);
+      result.code = r.code;
+      if (verify) result.getMs = r.ms;
+      else result.ms = r.ms;
+      row.services[site.name] = result;
+      done(true);
+    });
+  }
+
+  function score(row, state) {
+    var total = 0;
+    row.passed = 0;
+    Object.keys(row.services).forEach(function (key) {
+      var test = row.services[key];
+      if (test.state !== state) return;
+      row.passed++;
+      total += test.ms;
+    });
+    row.ms = row.passed ? Math.round(total / row.passed) : null;
+  }
+
+  function compare(a, b) {
+    return b.passed - a.passed || a.ms - b.ms;
+  }
+
+  function screen(name, done) {
+    exitInfo(name, 0, function (exit) {
+      if (!exit) return done(null);
+      var row = { name: name, exit: exit, services: {}, verified: false };
+      var index = 0;
+      function next(complete) {
+        if (!complete) return done(null);
+        if (!isPreferred(exit.country) || index >= SERVICES.length) {
+          score(row, "HEAD_OK");
+          return done(row);
+        }
+        checkSite(row, SERVICES[index++], false, next);
+      }
+      next(true);
+    });
+  }
+
+  // 每个工作任务按顺序测一个节点，避免同时向所有服务发起整批请求。
+  function scan(nodes, done) {
     var index = 0;
-    var tested = 0;
-    var failed = 0;
-    var preferred = [];
-    var other = [];
-    var ips = {};
-
-    function probe(endpointIndex, name, callback) {
-      var started = Date.now();
-      $httpClient.get({
-        url: ENDPOINTS[endpointIndex] + Date.now(),
-        timeout: HTTP_TIMEOUT,
-        node: name,
-        headers: { "Accept": "application/json", "User-Agent": "Mozilla/5.0" }
-      }, function (err, resp, data) {
-        var country = err ? null : countryOf(data);
-        if (!country && !err && endpointIndex + 1 < ENDPOINTS.length) {
-          return probe(endpointIndex + 1, name, callback);
-        }
-        callback(country, Date.now() - started, data, err);
-      });
-    }
-
-    function finish() {
-      var sameIp = tested > 2 && Object.keys(ips).length === 1;
-      var warn = sameIp ? " · ⚠️ 出口 IP 相同，检查节点是否真的可用" : "";
-      preferred.sort(function (a, b) { return a.ms - b.ms; });
-      log("结束：检测=" + tested + "/" + nodes.length + " · 合格=" + preferred.length +
-        " · 其他=" + other.join(",") + " · 失败=" + failed + " · 同IP=" + sameIp);
-
-      if (preferred.length) {
-        var best = preferred[0];
-        $config.setSelectPolicy(groupName, best.name);
-        $notification.post(
-          "AI 落地自动切换",
-          "已选中 " + best.name,
-          best.country + " " + best.city + " · " + best.ms + "ms · 检测 " + tested + "/" + nodes.length +
-          (other.length ? " · 非优选地区 " + other.length : "") + (skipped ? " · 跳过 " + skipped : "") + warn
-        );
-      } else {
-        $notification.post(
-          "AI 落地自动切换",
-          "本轮没测到合格节点",
-          "保留当前「" + (original || "原选择") + "」· 检测 " + tested + "/" + nodes.length +
-          " · 失败 " + failed + (skipped ? " · 跳过 " + skipped : "") +
-          (other.length ? " · 其他地区 " + other.slice(0, 5).join(",") : "")
-        );
+    var workers = Math.min(WORKERS, nodes.length);
+    var results = [];
+    function next(row) {
+      if (row) results.push(row);
+      if (index < nodes.length && Date.now() < scanDeadline - 250) {
+        return screen(nodes[index++], next);
       }
-      $done();
+      if (--workers === 0) done(results);
     }
+    var count = workers;
+    for (var i = 0; i < count; i++) next();
+  }
 
-    // 第二判据：从 Google 的视角确认地区（香港会 302 到 google.com.hk / pref=hkredirect）
-    function googleCheck(name, callback) {
-      var started = Date.now();
-      $httpClient.get({
-        url: "https://www.google.com/?t=" + Date.now(),
-        timeout: HTTP_TIMEOUT,
-        node: name,
-        "auto-redirect": false,
-        headers: {
-          "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
-          "Accept": "text/html"
-        }
-      }, function (err, resp, data) {
-        if (err) return callback("ERR", Date.now() - started);
-        var loc = "";
-        try {
-          var h = (resp && resp.headers) || {};
-          loc = h.location || h.Location || "";
-        } catch (e) {}
-        if (loc) return callback(/hkredirect|google\.com\.hk/i.test(loc) ? "HK" : "OK", Date.now() - started);
-        var st = resp && (resp.status || resp.statusCode);
-        callback(st ? "OK" : "ERR", Date.now() - started);
-      });
-    }
-
-    function record(name, country, ms, data, err, google) {
-      tested++;
-      var ip = ipOf(data);
-      if (ip) ips[ip] = (ips[ip] || 0) + 1;
-      if (!country) failed++;
-
-      var ok = isPreferred(country) && (!STRICT || google === "OK");
-      log("结果 " + name + " => " + (country || "FAIL") + " " + ms + "ms " + (ip || "") +
-        (google ? " · Google=" + google : "") + (err ? " · " + String(err).slice(0, 60) : ""));
-
-      var prev = readStore()[name] || {};
-      var failStreak = country ? 0 : (Number(prev.failStreak || 0) + 1);
-      var nonAllowedStreak = country ? (ok ? 0 : Number(prev.nonAllowedStreak || prev.nonUsStreak || 0) + 1) : 0;
-      var skipUntil = (failStreak >= 2 || nonAllowedStreak >= 2) ? Date.now() + SKIP_HOURS * 3600 * 1000 : 0;
-
-      storeMerge(name, {
-        ip: ip || "",
-        country: country || "",
-        city: cityOf(data),
-        org: orgOf(data),
-        google: google || "",
-        ms: ms,
-        failStreak: failStreak,
-        nonAllowedStreak: nonAllowedStreak,
-        skipUntil: skipUntil,
-        ts: Date.now()
-      });
-
-      if (ok) {
-        preferred.push({ name: name, ms: ms, city: cityOf(data), country: country });
-      } else if (country && google === "HK") {
-        other.push(country + "→HK");
-      } else if (country) {
-        other.push(country);
-      }
-      next();
-    }
-
+  function confirmBest(rows, done) {
+    var queue = rows.filter(function (r) { return r.passed >= MIN_PASS; }).sort(compare);
+    var best = null;
+    var attempts = 0;
     function next() {
-      if (index >= nodes.length || Date.now() - startTime > MAX_MS) return finish();
-
-      var name = nodes[index++];
-      probe(0, name, function (country, ms, data, err) {
-        if (isPreferred(country) && STRICT) {
-          return googleCheck(name, function (g) {
-            record(name, country, ms, data, err, g);
-          });
-        }
-        record(name, country, ms, data, err, "");
+      // 未复核的响应头只能给出可用服务数的上限。
+      if (!queue.length || attempts >= MAX_VERIFY || Date.now() >= verifyDeadline - 250 ||
+          (best && compare(best, queue[0]) <= 0)) return done(best);
+      var row = queue.shift();
+      attempts++;
+      var sites = SERVICES.filter(function (s) { return row.services[s.name].state === "HEAD_OK"; });
+      var left = sites.length;
+      var complete = true;
+      sites.forEach(function (site) {
+        checkSite(row, site, true, function (ok) {
+          if (!ok) complete = false;
+          if (--left) return;
+          row.verified = complete;
+          score(row, "OK");
+          if (complete && row.passed >= MIN_PASS && (!best || compare(row, best) < 0)) best = row;
+          next();
+        });
       });
     }
-
     next();
   }
 
+  function saveResults(rows) {
+    var history = readStore();
+    var now = Date.now();
+    rows.forEach(function (row) {
+      var entry = history[row.name] || {};
+      var exit = row.exit;
+      // 清除旧版跳转判据留下的状态。AI 服务临时限流不会触发出口跳过。
+      var failures = isPreferred(exit.country) ? 0 : (Number(entry.exitFailures) || 0) + 1;
+      delete entry.google;
+      delete entry.failStreak;
+      delete entry.nonAllowedStreak;
+      delete entry.nonUsStreak;
+      entry.exitFailures = failures;
+      entry.skipUntil = failures >= 2 ? now + SKIP_HOURS * 3600000 : 0;
+      entry.ip = exit.ip;
+      entry.country = exit.country;
+      entry.city = exit.city;
+      entry.org = exit.org;
+      entry.ms = row.ms;
+      entry.ai = { services: row.services, verified: row.verified, ts: now };
+      entry.ts = now;
+      history[row.name] = entry;
+      var details = Object.keys(row.services).map(function (key) {
+        var s = row.services[key];
+        return key + "=" + s.state + "(" + s.code + "," + s.ms + "ms)";
+      });
+      log(row.name + " · " + (exit.country || "出口查询失败") + " · " + details.join(" "));
+    });
+    var keys = Object.keys(history);
+    keys.sort(function (a, b) { return (history[b].ts || 0) - (history[a].ts || 0); })
+      .slice(200).forEach(function (k) { delete history[k]; });
+    try { $persistentStore.write(JSON.stringify(history), STORE); } catch (e) {}
+  }
+
+  function start(allNodes) {
+    var history = readStore();
+    var nodes = allNodes.filter(function (name) {
+      var entry = history[name];
+      return !(SKIP_BAD && entry && entry.exitFailures >= 2 && entry.skipUntil > Date.now());
+    });
+    if (!nodes.length) {
+      $notification.post("AI 出口优选", "本轮没有可测试节点", "保留当前选择");
+      return $done();
+    }
+    // 如果上一轮达到时间上限，未测节点在下一轮优先。
+    function lastCheck(name) {
+      var entry = history[name];
+      return (entry && entry.ai && entry.ai.ts) || 0;
+    }
+    nodes.sort(function (a, b) { return lastCheck(a) - lastCheck(b); });
+    scan(nodes, function (rows) {
+      confirmBest(rows, function (best) {
+        saveResults(rows);
+        var summary = "检测 " + rows.length + "/" + nodes.length + " · 跳过 " + (allNodes.length - nodes.length);
+        var message = "没有节点通过至少 " + MIN_PASS + " 项复核，保留当前选择";
+        if (best) {
+          var passed = SERVICES.filter(function (s) { return best.services[s.name].state === "OK"; });
+          summary += "\n" + best.exit.country + " · 平均 " + best.ms + "ms · " +
+            passed.map(function (s) { return s.name; }).join("、");
+          if (original && $config.getSelectedPolicy(groupName) !== original) {
+            message = "检测期间选择已变更，保留新选择";
+          } else if (best.name === original) {
+            message = "继续使用 " + best.name;
+          } else if ($config.setSelectPolicy(groupName, best.name)) {
+            message = "已选中 " + best.name;
+          } else {
+            message = "切换失败，保留当前选择";
+          }
+        }
+        $notification.post("AI 出口优选", message, summary);
+        $done();
+      });
+    });
+  }
+
   $config.getSubPolicies(groupName, function (text) {
-    log("getSubPolicies 原始返回=" + String(text || "(空)").slice(0, 400));
     var items = policyItems(text);
     if (!items.length) {
       log("节点为空，退出");
@@ -356,9 +383,7 @@
       );
       return $done();
     }
-    log("解析到 " + items.length + " 项 · 类型=" + items.map(function (it) { return it.type || "?"; }).join(","));
     collectNodes(items, function (nodes) {
-      log("节点数=" + nodes.length + " · 前 10 个=" + nodes.slice(0, 10).join(" | "));
       start(nodes);
     });
   });
