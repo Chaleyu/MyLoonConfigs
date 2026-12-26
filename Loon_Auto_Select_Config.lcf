@@ -1,5 +1,4 @@
-# Loon Configs
-# Date: 2026-11-30 22:49:37
+# Loon 自动分流。首次使用请先填写 [Remote Proxy]，规则说明见 README.md。
 
 [General]
 ip-mode = v4-only
@@ -21,9 +20,9 @@ proxy-test-url = http://www.gstatic.com/generate_204
 resource-parser = https://raw.githubusercontent.com/sub-store-org/Sub-Store/release/sub-store-parser.loon.min.js
 geoip-url = https://geodata.kelee.one/Country-Masaiki.mmdb
 ipasn-url = https://geodata.kelee.one/GeoLite2-ASN-P3TERX.mmdb
-skip-proxy = 127.0.0.1,192.168.0.0/16,10.0.0.0/8,172.16.0.0/12,198.19.0.0/16,*.orb.local,localhost,*.local,e.crashlynatics.com
+skip-proxy = 127.0.0.1,192.168.0.0/16,10.0.0.0/8,172.16.0.0/12,198.19.0.0/16,*.orb.local,localhost,*.local,*.lan,*.home.arpa,*.localdomain
 bypass-tun = 10.0.0.0/8,100.64.0.0/10,127.0.0.0/8,169.254.0.0/16,172.16.0.0/12,192.0.0.0/24,192.0.2.0/24,192.88.99.0/24,192.168.0.0/16,198.19.0.0/16,198.51.100.0/24,203.0.113.0/24,224.0.0.0/4,255.255.255.255/32
-always-real-ip = *.orb.local
+real-ip = *.orb.local,*.local,*.lan,*.home.arpa,*.localdomain
 
 [Proxy]
 # 单节点也可以直接写在这里（名称 = 协议,服务器,端口,...）
@@ -46,18 +45,24 @@ always-real-ip = *.orb.local
 
 [Proxy Group]
 # 手动策略组
-全球手动策略 = select,全球节点,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/Global.png
+全球手动策略 = select,全球节点,img-url = https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/icon/qure/color/Global.png
 # 时延优选策略组
-AI 优选节点 = select,美国节点,日本节点,狮城节点,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/United_States.png
-香港时延优选 = url-test,香港节点,interval = 60,tolerance = 50,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/Hong_Kong.png
-澳门时延优选 = url-test,澳门节点,interval = 60,tolerance = 50,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/Macao.png
-台湾时延优选 = url-test,台湾节点,interval = 60,tolerance = 50,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/Taiwan.png
-狮城时延优选 = url-test,狮城节点,interval = 60,tolerance = 50,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/Singapore.png
-日本时延优选 = url-test,日本节点,interval = 60,tolerance = 50,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/Japan.png
-韩国时延优选 = url-test,韩国节点,interval = 60,tolerance = 50,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/Korea.png
-美国时延优选 = url-test,美国节点,interval = 60,tolerance = 50,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/United_States.png
+AI 优选节点 = select,美国节点,日本节点,狮城节点,img-url = https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/icon/qure/color/United_States.png
+香港时延优选 = url-test,香港节点,interval = 60,tolerance = 50,img-url = https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/icon/qure/color/Hong_Kong.png
+澳门时延优选 = url-test,澳门节点,interval = 60,tolerance = 50,img-url = https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/icon/qure/color/Macao.png
+台湾时延优选 = url-test,台湾节点,interval = 60,tolerance = 50,img-url = https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/icon/qure/color/Taiwan.png
+狮城时延优选 = url-test,狮城节点,interval = 60,tolerance = 50,img-url = https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/icon/qure/color/Singapore.png
+日本时延优选 = url-test,日本节点,interval = 60,tolerance = 50,img-url = https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/icon/qure/color/Japan.png
+韩国时延优选 = url-test,韩国节点,interval = 60,tolerance = 50,img-url = https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/icon/qure/color/Korea.png
+美国时延优选 = url-test,美国节点,interval = 60,tolerance = 50,img-url = https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/icon/qure/color/United_States.png
 # 兜底策略后备
 兜底后备策略 = fallback,香港时延优选,台湾时延优选,日本时延优选,韩国时延优选,狮城时延优选,美国时延优选,interval = 60,max-timeout = 2000,img-url = https://github.com/shindgewongxj/WHATSINStash/raw/main/icon/fallback.png
+# 服务策略。第一项是默认出口，各组独立选择，不影响 Apple 登录和 AI 自动优选。
+开发服务 = select,兜底后备策略,全球手动策略,香港时延优选,狮城时延优选,日本时延优选,美国时延优选,DIRECT
+系统下载 = select,DIRECT,兜底后备策略,全球手动策略
+YouTube = select,AI 优选节点,兜底后备策略,全球手动策略,香港时延优选,台湾时延优选,日本时延优选,狮城时延优选,美国时延优选
+国际影音 = select,兜底后备策略,全球手动策略,香港时延优选,台湾时延优选,日本时延优选,狮城时延优选,美国时延优选
+Telegram = select,兜底后备策略,全球手动策略,香港时延优选,狮城时延优选,日本时延优选,美国时延优选
 
 [Rule]
 # 当配置文件中没有任何有效策略组时，Loon将使用内置的PROXY策略组
@@ -102,10 +107,23 @@ DOMAIN-SUFFIX,matlab.com,DIRECT
 DOMAIN-SUFFIX,matlab.cloud,DIRECT
 # Homebrew 遥测与官网直连（镜像更新本身已由 TUNA 直连）
 DOMAIN-SUFFIX,brew.sh,DIRECT
-# OrbStack 本地直连：配合 [General] always-real-ip，避免 Fake-IP / 代理劫持
+# AMD 下载与授权
 DOMAIN-SUFFIX,amd-ax-dl.entitlenow.com,DIRECT
 DOMAIN-SUFFIX,entitlenow.com,DIRECT
+# 局域网和系统联网探测。保留 OrbStack 显式规则，避免本地名称落到外部代理。
 DOMAIN-SUFFIX,orb.local,DIRECT
+DOMAIN-SUFFIX,local,DIRECT
+DOMAIN-SUFFIX,lan,DIRECT
+DOMAIN-SUFFIX,home.arpa,DIRECT
+DOMAIN-SUFFIX,localdomain,DIRECT
+DOMAIN-SUFFIX,localhost,DIRECT
+IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
+IP-CIDR,169.254.0.0/16,DIRECT,no-resolve
+DOMAIN,captive.apple.com,DIRECT
+DOMAIN,www.msftconnecttest.com,DIRECT
+DOMAIN,www.msftncsi.com,DIRECT
+DOMAIN,dns.msftncsi.com,DIRECT
+DOMAIN,connectivitycheck.platform.hicloud.com,DIRECT
 PROCESS-NAME,Windows App,DIRECT
 # 落地自动切换：测速请求固定走「AI 优选节点」当前选中的节点
 DOMAIN,ipinfo.io,AI 优选节点
@@ -113,13 +131,19 @@ DOMAIN,ipapi.co,AI 优选节点
 FINAL,兜底后备策略
 
 [Remote Rule]
-# 自维护规则：AI 必须排在 Google 之前。
-# 两条订阅都指向「AI 优选节点」：该组由 AI-Node-Optimize 插件每 2 小时优选，
-# 双判据（IP 归属 US + Google 不跳香港）通过后才会被选中；
-https://raw.githubusercontent.com/Chaleyu/loon/main/rules/AI.lsr, policy=AI 优选节点, tag=AI, enabled=true
-https://raw.githubusercontent.com/Chaleyu/loon/main/rules/Google.lsr, policy=AI 优选节点, tag=Google, enabled=true
-https://rule.kelee.one/Loon/Telegram.lsr, policy=兜底后备策略, tag=Telegram, enabled=true
+# 秋风先于业务域名匹配。只订阅规则，避免与同源的 Loon 插件重复加载。
+https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-Surge-RULE-SET.list, policy=REJECT, tag=AWAvenue, enabled=true
+# AI 在 Google 和开发服务之前，YouTube 在 Google 之前。Google 和 AI 沿用自动优选。
+https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/rules/AI.lsr, policy=AI 优选节点, tag=AI, enabled=true
+https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/rules/YouTube.lsr, policy=YouTube, tag=YouTube, enabled=true
+https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/rules/Google.lsr, policy=AI 优选节点, tag=Google, enabled=true
+https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/rules/Development.lsr, policy=开发服务, tag=Development, enabled=true
+https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/rules/SystemDownloads.lsr, policy=系统下载, tag=SystemDownloads, enabled=true
+https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/rules/Media.lsr, policy=国际影音, tag=Media, enabled=true
+https://rule.kelee.one/Loon/Telegram.lsr, policy=Telegram, tag=Telegram, enabled=true
 https://kelee.one/Tool/Loon/Lsr/SpeedtestInternational.lsr, policy=兜底后备策略, tag=Speedtest Intl, enabled=true
+# 国内常用站点先按域名直连，其余仍由 LAN 和 CN REGION 按地址判断。
+https://ruleset.skk.moe/List/non_ip/domestic.conf, policy=DIRECT, tag=Domestic, enabled=true
 https://kelee.one/Tool/Loon/Lsr/LAN_SPLITTER.lsr, policy=DIRECT, tag=LAN, enabled=true
 https://kelee.one/Tool/Loon/Lsr/REGION_SPLITTER.lsr, policy=DIRECT, tag=CN REGION, enabled=true
 
