@@ -33,13 +33,13 @@ CASES = {
     "Telegram": "api.telegram.org t.me",
     "REJECT": (
         "ads.youtube.com ad.qq.com api-adservices.apple.com ads.google.cn adservice.google.com "
-        "gateway.im.weibo.cn"
+        "gateway.im.weibo.cn ad.doubleclick.net adtrack.e.kuaishou.com"
     ),
     "DIRECT": (
         "account.apple.com idmsa.apple.com captive.apple.com www.msftconnecttest.com "
         "www.jd.com www.taobao.com gitee.com www.baidu.com weixin.qq.com pay.weixin.qq.com "
         "www.bilibili.com www.gov.cn registry.npmmirror.com mirrors.tuna.tsinghua.edu.cn "
-        "api.brew.sh www.mathworks.com "
+        "api.brew.sh www.mathworks.com tnc3-alisc1.toutiaoapi.com chat1.jd.com "
         "sample.orb.local router.home.arpa printer.local router.lan 192.168.1.1"
     ),
 }
@@ -84,6 +84,11 @@ def main():
     rules = dict(subscriptions())
     if not rules:
         raise RuntimeError("配置模板中未找到已启用的规则订阅")
+    if "AWAvenue-Supplement" in rules:
+        plugin = loon("rule", "list", "--source", "plugin", "--url",
+                      "https://kelee.one/Tool/Loon/Lpx/BlockAdvertisers.lpx", "--limit", "1")
+        if not plugin.get("enabled") or not plugin.get("count"):
+            errors.append("秋风补充集依赖的可莉广告平台拦截器未加载")
     for name, policy in rules.items():
         sub = loon("rule", "list", "--source", "subscription", "--name", name, "--limit", "1")
         if not sub.get("enabled") or not sub.get("items") or sub["items"][0]["policy"] != policy:

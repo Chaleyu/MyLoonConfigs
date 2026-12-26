@@ -19,11 +19,27 @@
 
 ## 规则顺序
 
-- [秋风广告规则](https://github.com/TG-Twilight/AWAvenue-Ads-Rule) 位于规则订阅首位，按[作者的 Loon 指南](https://awavenue.top/Loon.html)使用 RULE-SET 和 `REJECT`。无需再装同源插件。根据 [Loon 匹配优先级](https://nsloon.app/docs/Rule/)，本地和插件的域名规则可优先命中。京东、微博等插件的直连例外仍然有效。
+- [秋风补充集](rules/AWAvenue-Supplement.lsr) 位于规则订阅首位，使用 `REJECT`，与可莉的广告平台拦截器配套。根据 [Loon 匹配优先级](https://nsloon.app/docs/Rule/)，本地和插件的域名规则可优先命中，京东、微博等插件的直连例外仍然有效。
 - AI 排在 Google 和开发服务之前，保留 Gemini、Copilot 的专用出口。YouTube 排在 Google 之前，播放器、图片和视频可以一起切换。Google 使用域名和后缀匹配，避免误选仅在名字中含有 `google` 的站点。
 - [Sukka 的国内域名表](https://ruleset.skk.moe/List/non_ip/domestic.conf) 放在业务规则之后。未命中域名时再判断局域网和中国大陆 IP，最后使用 `FINAL`。
 
 分组参考 [ACL4SSR](https://github.com/ACL4SSR/ACL4SSR/blob/master/Clash/config/ACL4SSR_Online_Full.ini)，域名分类参考 [v2fly/domain-list-community](https://github.com/v2fly/domain-list-community)，域名与 IP 的分流顺序参考 [Loyalsoldier/clash-rules](https://github.com/Loyalsoldier/clash-rules) 和 [SukkaW/Surge](https://github.com/SukkaW/Surge)。AI、Google 的上游来源和许可见各自文件头。
+
+## 秋风补充集
+
+[GitHub Actions](https://github.com/Chaleyu/MyLoonConfigs/actions/workflows/awavenue.yml) 每天北京时间 04:23 拉取 [TG-Twilight 的秋风规则](https://github.com/TG-Twilight/AWAvenue-Ads-Rule)，也可以手动运行。上游新增的规则默认保留，删除的规则随之移除。仅当生成内容变化时提交。上游许可、格式或数量检查失败时保留上次发布的版本。补充集沿用 [GPL-3.0](LICENSE-GPL-3.0)。
+
+工作流使用[本机核对记录](.github/awavenue-covered.sha256)，每行是一个已被可莉完整拦截的**秋风条目**的 SHA-256。仓库不保存可莉插件正文。其他插件命中、主动放行或仅覆盖部分子域的规则都会保留。
+
+GitHub 托管运行器无法查看本机的可莉插件。可莉更新后，在连接 Loon 的 Mac 上重新核对，检查变化并提交核对记录和补充集，才能让后续定时任务使用新结果。
+
+```sh
+python3 scripts/awavenue.py --refresh-coverage
+python3 -B -m unittest discover -s scripts -p 'test_awavenue.py'
+python3 scripts/check_routes.py
+```
+
+如果停用可莉，请用[秋风完整 RULE-SET](https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-Surge-RULE-SET.list)替换补充集，保留 `REJECT` 策略。按[秋风使用指南](https://awavenue.top/Loon.html)只启用一份秋风规则。
 
 ## 在 macOS 上验证
 
