@@ -29,7 +29,7 @@
 
 ## 美团精简
 
-默认启用[美团精简插件](plugins/Meituan.lpx)。插件根据 [ZenMoFiShi 的美团 12.67.403 规则](https://github.com/ZenmoFeiShi/Qx/blob/a3caac4523ef9afafb5c71205d79a23d73a75c4f/MT.snippet)改写，使用[同一版本的响应脚本](https://github.com/ZenmoFeiShi/Qx/blob/a3caac4523ef9afafb5c71205d79a23d73a75c4f/MT.js)。上游更新后需重新核对脚本和接口。
+默认启用[美团精简插件](plugins/Meituan.lpx)。插件根据 [ZenMoFiShi 的美团 12.67.403 规则](https://github.com/ZenmoFeiShi/Qx/blob/a3caac4523ef9afafb5c71205d79a23d73a75c4f/MT.snippet)改写。8 条响应规则直接引用[上游 main 分支的 MT.js](https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js)，Loon 刷新脚本后即可使用上游更新。接口路径、拦截规则和 HTTPS 解密域名仍由本仓库维护。
 
 域名通配规则需要 Loon build 1008 或更高版本。隐藏开屏广告、购物车横幅、推荐内容、视频和小团入口，以及清理搜索热词和助手技能，需要在 Loon 中开启复写、脚本和 HTTPS 解密，并信任本机证书。如需恢复美团原有界面，可在插件列表停用「美团精简」并重启美团。
 
