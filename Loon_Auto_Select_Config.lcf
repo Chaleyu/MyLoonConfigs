@@ -26,6 +26,8 @@ real-ip = *.orb.local,*.local,*.lan,*.home.arpa,*.localdomain
 
 [Proxy]
 # 单节点也可以直接写在这里（名称 = 协议,服务器,端口,...）
+# 各设备在 HomeTS 节点内登录同一网络。只在需要被访问的 Mac 本机开启入站。
+HomeTS = tailscale,exit-node=none,accept-dns=false,magic-dns=true,accept-routes=false,path-mode=auto,allow-inbound=false
 
 [Remote Proxy]
 # 在这里填你的机场订阅，例如：
