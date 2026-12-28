@@ -33,13 +33,16 @@ CASES = {
     ),
     "REJECT": (
         "ads.youtube.com ad.qq.com api-adservices.apple.com ads.google.cn adservice.google.com "
-        "gateway.im.weibo.cn"
+        "gateway.im.weibo.cn shark-mt.meituan.com mquic-api.meituan.com "
+        "httpdns.meituan.com 202.90.108.13 2405:1480:3000:303b::303b"
     ),
     "DIRECT": (
         "account.apple.com idmsa.apple.com captive.apple.com www.msftconnecttest.com "
         "www.jd.com www.taobao.com gitee.com www.baidu.com weixin.qq.com pay.weixin.qq.com "
         "www.bilibili.com www.gov.cn registry.npmmirror.com mirrors.tuna.tsinghua.edu.cn "
         "api.brew.sh www.mathworks.com www.speedtest.cn speedtest.hk.chinamobile.com "
+        "apimobile.meituan.com feedguess.meituan.com mop.meituan.com "
+        "mt-personalcenter.meituan.com assistify.meituan.com "
         "sample.orb.local router.home.arpa printer.local router.lan 223.5.5.5"
     ),
 }

@@ -27,6 +27,12 @@
 
 脚本不发送登录凭据，不调用模型。结果衡量公开网页可达性，无法确认账户权益或模型可用性。通知列出最终通过的服务，脚本日志中的 `HEAD_OK` 表示仅通过初测，`OK` 表示已通过页面复核。
 
+## 美团精简
+
+默认启用[美团精简插件](plugins/Meituan.lpx)。插件根据 [ZenMoFiShi 的美团 12.67.403 规则](https://github.com/ZenmoFeiShi/Qx/blob/a3caac4523ef9afafb5c71205d79a23d73a75c4f/MT.snippet)改写，使用[同一版本的响应脚本](https://github.com/ZenmoFeiShi/Qx/blob/a3caac4523ef9afafb5c71205d79a23d73a75c4f/MT.js)。上游更新后需重新核对脚本和接口。
+
+域名通配规则需要 Loon build 1008 或更高版本。隐藏开屏广告、购物车横幅、推荐内容、视频和小团入口，以及清理搜索热词和助手技能，需要在 Loon 中开启复写、脚本和 HTTPS 解密，并信任本机证书。如需恢复美团原有界面，可在插件列表停用「美团精简」并重启美团。
+
 ## 规则顺序
 
 - [秋风广告规则](https://github.com/TG-Twilight/AWAvenue-Ads-Rule) 位于规则订阅首位，按[作者的 Loon 指南](https://awavenue.top/Loon.html)使用 RULE-SET 和 `REJECT`。无需再装同源插件。根据 [Loon 匹配优先级](https://nsloon.app/docs/Rule/)，本地和插件的域名规则可优先命中。京东、微博等插件的直连例外仍然有效。
