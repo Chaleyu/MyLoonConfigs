@@ -52,10 +52,8 @@ test("plugin bindings, request scope and alternate hosts", () => {
     [base+"note/detailfeed/preload", "recommendations"],
     ["https://www.rnote.com/api/sns/v1/ads/resource", "ads"],
     ["https://www.rnote.com/api/marketing/box/trigger", "promos"],
-    ["https://ci.rnote.com/system_config/watermark", "media_save"],
-    ["https://gslb.xiaohongshu.com/api/httpdns/v1/domains?domains=example", "httpdns_fallback"],
-    ["https://gslb.xiaohongshu.com/api/gslb/v1/domainNew", "httpdns_fallback"]
-  ]) assert.deepEqual(match(url), key === "httpdns_fallback" ? [key,"save_diagnostics"] : [key]);
+    ["https://ci.rnote.com/system_config/watermark", "media_save"]
+  ]) assert.deepEqual(match(url), [key]);
   assert(match("https://so.rnote.com/api/sns/v9/search/notes").includes("ads"));
   assert(match("https://rec.rnote.com/api/sns/v6/localfeed").includes("ads"));
   for (const url of [base+"note/feed_extra", base+"other?url=/homefeed", base.replace(".com/", ".com.example/")+"homefeed"]) {
@@ -126,10 +124,10 @@ test("media matching by kind and ID across pages, comments and cache misses", ()
   assert.equal(run("interaction/comment/video/download",{video:{video_id:"v"}},["media_save"]).video.video_url,clip);
 });
 
-test("eleven switches, domain fallback and optional IP fallback", () => {
+test("nine switches, domain fallback and optional IP fallback", () => {
   assert.deepEqual(defaults, {
     ads: true, promos: true, search_clean: true, recommendations: true,
-    commerce: false, pictures_only: false, quality: false, media_save: false, httpdns_fallback: false, save_diagnostics: false, disable_quic: true
+    commerce: false, pictures_only: false, quality: false, media_save: false, disable_quic: true
   });
   const network = plugin.split("[Rule]")[1].split("[Rewrite]")[0].split("\n")
     .filter(line => line && !line.startsWith("#"));
@@ -140,7 +138,7 @@ test("eleven switches, domain fallback and optional IP fallback", () => {
     "81.69.116.102", "81.69.116.87", "47.97.64.97"
   ];
   assert.deepEqual(network, [
-    ...hosts.filter(host => host !== "gslb.xiaohongshu.com").map(host => `AND,((PROTOCOL,QUIC),(DOMAIN,${host})),REJECT`),
+    ...hosts.map(host => `AND,((PROTOCOL,QUIC),(DOMAIN,${host})),REJECT`),
   ]);
   assert.deepEqual(fallback.split("\n").filter(line => line && !line.startsWith("#")), [
     "[Rule]",
@@ -232,23 +230,10 @@ test("adjacent large numeric video IDs have distinct stable cache keys", () => {
   }
 });
 
-test("diagnostics expire, exclude payload data and report lossless parsing fallback", () => {
-  const raw = '{"trace":9007199254740993,"data":[{"type":"normal","text":"private"}]}';
-  const writes = {};
-  const runtime = {$persistentStore:{
-    read: key => key === "chale.xhs.probe.until" ? String(Date.now()+60000) : null,
-    write: (value,key) => { writes[key] = JSON.parse(value); }
-  }};
-  const key = "chale.xhs.probe.detail";
-  assert(execute("note/feed",["media_save"],raw,runtime).body);
-  assert.deepEqual(writes[key], {stage:"modified",largeNumbers:1,images:1,save:true});
+test("older engines leave large numeric identifiers untouched", () => {
+  const raw = '{"trace":9007199254740993,"data":[{"type":"normal"}]}';
   const legacy = {parse: (body, fn) => JSON.parse(body,(k,v)=>fn(k,v)), stringify:JSON.stringify};
-  assert.equal(execute("note/feed",["media_save"],raw,{...runtime,JSON:legacy}).body,undefined);
-  assert.equal(writes[key].stage,"unsupported");
-  runtime.$persistentStore.read = () => "1";
-  delete writes[key];
-  assert(execute("note/feed",["media_save"],raw,runtime).body);
-  assert.deepEqual(writes,{});
+  assert.equal(execute("note/feed",["media_save"],raw,{JSON:legacy}).body,undefined);
 });
 
 test("boolean strings do not enable disabled switches", () => {
@@ -269,27 +254,18 @@ test("optional domestic QUIC fallback is separate and limited to port 443", () =
   assert(!plugin.includes("GEOIP,CN"));
 });
 
-test("local diagnostics never opt into saving, disclose content or change the response", () => {
-  const messages = [], store = {};
+test("ordinary image edits need no local storage or notifications", () => {
+  const calls = [];
   const runtime = {
-    $notification:{post:(...args)=>messages.push(args)},
-    $persistentStore:{read:k=>store[k], write:(v,k)=>{store[k]=v;}}
+    $notification:{post:()=>calls.push("notify")},
+    $persistentStore:{read:()=>calls.push("read"), write:()=>calls.push("write")}
   };
-  const raw='{"data":[{"type":"normal","id":"private-id","text":"private-text"}]}';
-  const expected=execute("note/imagefeed",["media_save"],raw,runtime);
-  assert.equal(messages.length,0);
-  for (const route of ["note/imagefeed","note/imagefeed","homefeed"]) {
-    assert.equal(execute(route,["media_save","save_diagnostics"],raw,runtime).body,expected.body);
+  const raw = '{"data":[{"type":"normal"}]}';
+  for (const route of ["note/imagefeed","homefeed"]) {
+    const {body} = execute(route,["media_save"],raw,runtime);
+    assert.equal(JSON.parse(body).data[0].media_save_config.disable_watermark,true);
   }
-  assert.equal(messages.length,2);
-  assert.match(messages[0][2],/已改写.*保存开关开.*1 条/);
-  store["chale.xhs.notice.detail"]="0";
-  assert(!execute("note/imagefeed",["save_diagnostics"],raw,runtime).body);
-  assert.match(messages[2][2],/保存开关关/);
-  assert.doesNotMatch(JSON.stringify([store,messages]),/private|https?:/);
-  runtime.$notification.post=()=>{throw Error("denied");};
-  store["chale.xhs.notice.detail"]="0";
-  assert.equal(execute("note/imagefeed",["media_save","save_diagnostics"],raw,runtime).body,expected.body);
+  assert.deepEqual(calls,[]);
 });
 
 test("iOS startup rewrite changes only the leading QUIC enabled flag", () => {

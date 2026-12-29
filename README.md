@@ -55,8 +55,6 @@ STUN 例外只在**规则模式**下生效。请将 `disable-stun = false` 与 `
 | 首页仅看图文 | 关 | 首页和同城只保留类型为 `normal` 的条目 |
 | 高清图片 | 关 | 提高笔记图片请求尺寸，可能增加流量 |
 | 无水印保存与复制 | 关 | 开启长按复制、笔记图文和视频保存、实况照片及评论图片、视频和表情保存 |
-| HTTPDNS 回退实验 | 关 | 仅改写小红书调度响应，尝试让客户端使用系统 DNS。与无水印保存开关相互独立 |
-| 保存诊断通知 | 关 | 仅在本机报告 HTTPDNS、GSLB、信息流和笔记详情的处理结果，每类 90 秒内最多一次 |
 | 关闭小红书 QUIC | 开 | 仅修改 iOS 启动响应中的网络开关，下一次冷启动生效 |
 
 请仅保存有权使用的内容。开启「无水印保存与复制」后，首页、同城、搜索、关注流和笔记详情都会处理图文保存设置。图文详情接口会移除条件缓存请求头，避免 304 响应跳过处理。首次开启后请刷新列表，重新打开笔记。已下载的图片不会改变。
@@ -66,12 +64,6 @@ STUN 例外只在**规则模式**下生效。请将 `disable-stun = false` 与 `
 **启动配置**。首次使用或更改「关闭小红书 QUIC」后，打开小红书停留约 45 秒，再从后台划掉并重开。主插件只在 `edith.xiaohongshu.com/api/sns/v1/system/switch_config` 的成功响应里，将 `data.configs.ios_crn_quic_param` 内层 JSON 的首字段 `enabled` 从 true 改成 false。关闭开关后需要再次收到原始配置。主插件保留 14 个域名的 QUIC 回退，不再拦截固定 IP。
 
 若首次启动时一直无法命中上述接口，可临时添加[小红书启动备用 IP 回退](https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/plugins/Xiaohongshu-IP-Fallback.lpx)。它仅限制 12 个已知 IP 的 QUIC 443，可能影响使用相同地址的其他应用。收到启动配置并重启小红书后停用。主配置不加载该插件。
-
-**5G 测试**。刷新「小红书精简」订阅，停用旧的独立「小红书 HTTPDNS 回退实验」和「国内 IP 的 QUIC 443 回退」插件。开启「无水印保存与复制」，再单独切换「HTTPDNS 回退实验」做对照。调度主机 `gslb.xiaohongshu.com` 始终在主插件的解密清单中，关闭实验开关时不执行调度脚本，不改变原有 QUIC 规则。开启后，脚本在 `/api/httpdns/v1/domains` 和 `/api/gslb/v1/domainNew` 的成功响应里清空 `edith`、`www`、`rec`、`so`、`ci` 五个小红书主机的主备地址，关闭这些条目的测速。不添加 IP 或协议拦截规则。脚本按接口和域名匹配，无法区分调用同一接口的不同 App。
-
-排查时允许 Loon 发送通知，再打开「保存诊断通知」。调度通知需要同时打开「HTTPDNS 回退实验」。若调度已改写却没有笔记详情通知，请检查请求记录中是否出现直连 IP 的 QUIC。没有通知也可能是缓存、通知权限或限频所致。详情通知中的图文数是脚本识别的条目数，无法证明相册中的图片一定无水印。诊断不发送网络请求，限频只保存本地时间戳。用完请关闭。
-
-这两个接口没有已确认的 QUIC 开关。客户端可能改用系统 DNS，也可能继续使用旧地址或加载失败。待旧缓存过期后重启小红书，检查新图文的保存按钮、相册水印和 Loon 详情请求的脚本标记。加载异常时关闭「HTTPDNS 回退实验」并重启小红书。运行 `node --test scripts/test_xiaohongshu_httpdns.js` 可检查改写范围。
 
 **换网后保存按钮再次置灰或图片带 ID**，可单独试用[国内 IP 的 QUIC 443 回退](https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/plugins/CN-IP-QUIC-Fallback.lpx)。主配置默认不加载它。保留小红书主插件，添加后彻底退出小红书，再打开一篇新图文测试。按 [Loon IP 规则](https://nsloon.app/docs/Rule/ip_rule/)，`no-resolve` 不主动为域名查 DNS。规则只拒绝已有目标 IP 且 GEOIP 判定为中国大陆的 QUIC 443。它对所有应用和网络生效，不增加解密域名。若其他应用变慢或加载失败，停用此独立插件即可。
 
