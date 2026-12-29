@@ -19,6 +19,7 @@ pictures_only = switch,false,type=boolean,tag=首页仅看图文,desc=首页和�
 quality = switch,false,type=boolean,tag=高清图片,desc=将笔记缩略图尺寸提高到至少 2160 像素，可能增加流量
 media_save = switch,false,type=boolean,tag=无水印保存与复制,desc=开启笔记复制及图文、视频、实况照片、评论媒体和表情保存
 httpdns_fallback = switch,false,type=boolean,tag=HTTPDNS 回退实验,desc=清空小红书指定接口的调度地址并关闭测速，尝试回退到系统 DNS。换网后可开启测试，加载异常时关闭
+save_diagnostics = switch,false,type=boolean,tag=保存诊断通知,desc=本机通知显示调度与图文脚本执行结果，每类每 90 秒最多一次。排查后请关闭
 
 [Rule]
 # 已识别域名的 QUIC 连接，随插件启停。
@@ -55,11 +56,11 @@ request if ${media_save} == true && ${url} ~= /^https?:\/\/ci\.(?:xiaohongshu|rn
 request if ${media_save} == true && ${url} ~= /^https?:\/\/(?:edith|rec|www)\.(?:xiaohongshu|rnote)\.com(?::443)?\/api\/sns\/v\d+\/note\/(?:imagefeed|feed)(?:[\/?]|$)/i then request.header.del(["If-None-Match", "If-Modified-Since"])
 
 [Script]
-response if ${httpdns_fallback} == true && ${url} ~= /^https:\/\/gslb\.xiaohongshu\.com(?::443)?\/api\/(?:httpdns\/v1\/domains|gslb\/v1\/domainNew)(?:\?|$)/ && ${response.status} == 200 then script("https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/scripts/xiaohongshu_httpdns.js") with tag="小红书调度回退", requires_body=true, timeout=5
+response if ${httpdns_fallback} == true && ${url} ~= /^https:\/\/gslb\.xiaohongshu\.com(?::443)?\/api\/(?:httpdns\/v1\/domains|gslb\/v1\/domainNew)(?:\?|$)/ && ${response.status} == 200 then script("https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/scripts/xiaohongshu_httpdns.js?v=diag1", {${save_diagnostics}}) with tag="小红书调度回退", requires_body=true, timeout=5
 response if ${url} ~= /^https?:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/system_service\/(?:config|splash_config)(?:[\/?]|$)/i then script("https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/scripts/xiaohongshu.js?v=lossless-3", {${ads}, ${promos}}) with tag="小红书启动", requires_body=true, timeout=10
-response if ${url} ~= /^https?:\/\/(?:edith|so)\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/search\/(?:banner_list|hot_list|hint|trending|notes)(?:[\/?]|$)/i then script("https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/scripts/xiaohongshu.js?v=lossless-3", {${search_clean}, ${ads}, ${media_save}}) with tag="小红书搜索", requires_body=true, timeout=10
-response if ${url} ~= /^https?:\/\/(?:edith|rec|www)\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/(?:homefeed|localfeed|followfeed|user\/followings\/followfeed|recommend\/user\/follow_recommend)(?:[\/?]|$)/i then script("https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/scripts/xiaohongshu.js?v=lossless-3", {${ads}, ${commerce}, ${recommendations}, ${pictures_only}, ${media_save}}) with tag="小红书信息流", requires_body=true, timeout=10
-response if ${url} ~= /^https?:\/\/(?:edith|rec|www)\.(?:xiaohongshu|rnote)\.com(?::443)?\/api\/sns\/v\d+\/note\/(?:widgets|imagefeed|feed|videofeed|live_photo\/save|video\/save)(?:[\/?]|$)/i then script("https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/scripts/xiaohongshu.js?v=lossless-3", {${recommendations}, ${media_save}, ${quality}}) with tag="小红书笔记", requires_body=true, timeout=10
+response if ${url} ~= /^https?:\/\/(?:edith|so)\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/search\/(?:banner_list|hot_list|hint|trending|notes)(?:[\/?]|$)/i then script("https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/scripts/xiaohongshu.js?v=diag1", {${search_clean}, ${ads}, ${media_save}, ${save_diagnostics}}) with tag="小红书搜索", requires_body=true, timeout=10
+response if ${url} ~= /^https?:\/\/(?:edith|rec|www)\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/(?:homefeed|localfeed|followfeed|user\/followings\/followfeed|recommend\/user\/follow_recommend)(?:[\/?]|$)/i then script("https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/scripts/xiaohongshu.js?v=diag1", {${ads}, ${commerce}, ${recommendations}, ${pictures_only}, ${media_save}, ${save_diagnostics}}) with tag="小红书信息流", requires_body=true, timeout=10
+response if ${url} ~= /^https?:\/\/(?:edith|rec|www)\.(?:xiaohongshu|rnote)\.com(?::443)?\/api\/sns\/v\d+\/note\/(?:widgets|imagefeed|feed|videofeed|live_photo\/save|video\/save)(?:[\/?]|$)/i then script("https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/scripts/xiaohongshu.js?v=diag1", {${recommendations}, ${media_save}, ${quality}, ${save_diagnostics}}) with tag="小红书笔记", requires_body=true, timeout=10
 response if ${url} ~= /^https?:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/(?:note\/comment\/(?:list|sub_comments)|interaction\/comment\/video\/download)(?:[\/?]|$)/i then script("https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/scripts/xiaohongshu.js?v=lossless-3", {${media_save}}) with tag="小红书评论", requires_body=true, timeout=10
 
 [Mitm]

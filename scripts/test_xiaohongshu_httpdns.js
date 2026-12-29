@@ -16,10 +16,10 @@ const pool = {ip:["192.0.2.1","2001:db8::1"],backup_ip:["192.0.2.2"],ttl:300};
 const row = {domain:"edith.xiaohongshu.com",...pool,"if-speedtest":true};
 const ok = data => ({success:true,code:0,data});
 
-function run(url, payload, status = 200) {
+function run(url, payload, status = 200, runtime = {}) {
   const calls = [];
   const body = typeof payload === "string" ? payload : JSON.stringify(payload);
-  script.runInNewContext({$request:{url},$response:{status,body},$done:r=>calls.push(r)});
+  script.runInNewContext({$request:{url},$response:{status,body},...runtime,$done:r=>calls.push(r)});
   assert.equal(calls.length,1);
   return calls[0].body && JSON.parse(calls[0].body);
 }
@@ -28,7 +28,8 @@ test("main plugin gates only the legacy HTTPDNS response rule, independently of 
   assert(main.includes("httpdns_fallback = switch,false,type=boolean,"));
   assert.equal(main.split("${httpdns_fallback}").length, 2);
   assert(rule.startsWith("response if " + gate));
-  assert.equal(rule.replace(gate,""),plugin.split("\n").find(line => line.startsWith("response if ")));
+  assert(rule.includes('xiaohongshu_httpdns.js?v=diag1", {${save_diagnostics}}'));
+  assert.equal(rule.replace(gate,"").replace('?v=diag1", {${save_diagnostics}}','"'),plugin.split("\n").find(line => line.startsWith("response if ")));
   assert(main.split("hostname = ")[1].trim().split(", ").includes("gslb.xiaohongshu.com"));
 });
 
@@ -71,4 +72,21 @@ test("failed, malformed or unknown payloads pass through", () => {
     ok([null,{...row,ip:123},{...row,backup_ip:[{}]}]),ok({row}),
     JSON.stringify(ok([row])).replace("300","9007199254740993")]) assert.equal(run(dns,value),undefined);
   assert.equal(run(dns,ok([row]),403),undefined);
+});
+
+test("dispatch diagnostics count cleared addresses locally, independently per service", () => {
+  const messages=[], store={};
+  const runtime={
+    $argument:{save_diagnostics:"false"},
+    $notification:{post:(...args)=>messages.push(args)},
+    $persistentStore:{read:k=>store[k],write:(v,k)=>{store[k]=v;}}
+  };
+  const original=run(dns,ok([row]),200,runtime);
+  assert.equal(messages.length,0);
+  runtime.$argument.save_diagnostics=true;
+  for (let i=0;i<2;i++) assert.deepEqual(run(dns,ok([row]),200,runtime),original);
+  run(gslb,ok([{domain:row.domain,default_value:pool}]),200,runtime);
+  assert.deepEqual(messages.map(m=>m[1]),["HTTPDNS","GSLB"]);
+  assert.match(messages[0][2],/清空 3 个/);
+  assert.doesNotMatch(JSON.stringify([messages,store]),/192\.0|2001:|xiaohongshu/);
 });

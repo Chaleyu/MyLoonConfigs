@@ -55,7 +55,7 @@ test("plugin bindings, request scope and alternate hosts", () => {
     ["https://ci.rnote.com/system_config/watermark", "media_save"],
     ["https://gslb.xiaohongshu.com/api/httpdns/v1/domains?domains=example", "httpdns_fallback"],
     ["https://gslb.xiaohongshu.com/api/gslb/v1/domainNew", "httpdns_fallback"]
-  ]) assert.deepEqual(match(url), [key]);
+  ]) assert.deepEqual(match(url), key === "httpdns_fallback" ? [key,"save_diagnostics"] : [key]);
   assert(match("https://so.rnote.com/api/sns/v9/search/notes").includes("ads"));
   assert(match("https://rec.rnote.com/api/sns/v6/localfeed").includes("ads"));
   for (const url of [base+"note/feed_extra", base+"other?url=/homefeed", base.replace(".com/", ".com.example/")+"homefeed"]) {
@@ -126,10 +126,10 @@ test("media matching by kind and ID across pages, comments and cache misses", ()
   assert.equal(run("interaction/comment/video/download",{video:{video_id:"v"}},["media_save"]).video.video_url,clip);
 });
 
-test("nine switches, four default filters and built-in QUIC fallback", () => {
+test("ten switches, four default filters and built-in QUIC fallback", () => {
   assert.deepEqual(defaults, {
     ads: true, promos: true, search_clean: true, recommendations: true,
-    commerce: false, pictures_only: false, quality: false, media_save: false, httpdns_fallback: false
+    commerce: false, pictures_only: false, quality: false, media_save: false, httpdns_fallback: false, save_diagnostics: false
   });
   const network = plugin.split("[Rule]")[1].split("[Rewrite]")[0].split("\n")
     .filter(line => line && !line.startsWith("#"));
@@ -259,4 +259,27 @@ test("optional domestic QUIC fallback is separate and limited to port 443", () =
   ]);
   assert(!fs.readFileSync(__dirname + "/../Loon_Auto_Select_Config.lcf", "utf8").includes(name));
   assert(!plugin.includes("GEOIP,CN"));
+});
+
+test("local diagnostics never opt into saving, disclose content or change the response", () => {
+  const messages = [], store = {};
+  const runtime = {
+    $notification:{post:(...args)=>messages.push(args)},
+    $persistentStore:{read:k=>store[k], write:(v,k)=>{store[k]=v;}}
+  };
+  const raw='{"data":[{"type":"normal","id":"private-id","text":"private-text"}]}';
+  const expected=execute("note/imagefeed",["media_save"],raw,runtime);
+  assert.equal(messages.length,0);
+  for (const route of ["note/imagefeed","note/imagefeed","homefeed"]) {
+    assert.equal(execute(route,["media_save","save_diagnostics"],raw,runtime).body,expected.body);
+  }
+  assert.equal(messages.length,2);
+  assert.match(messages[0][2],/已改写.*保存开关开.*1 条/);
+  store["chale.xhs.notice.detail"]="0";
+  assert(!execute("note/imagefeed",["save_diagnostics"],raw,runtime).body);
+  assert.match(messages[2][2],/保存开关关/);
+  assert.doesNotMatch(JSON.stringify([store,messages]),/private|https?:/);
+  runtime.$notification.post=()=>{throw Error("denied");};
+  store["chale.xhs.notice.detail"]="0";
+  assert.equal(execute("note/imagefeed",["media_save","save_diagnostics"],raw,runtime).body,expected.body);
 });

@@ -3,6 +3,8 @@
   const args = typeof $argument === "object" && $argument || {};
   const opt = {};
   for (const k of Object.keys(args)) opt[k] = args[k] === true || args[k] === "true";
+  const diagnostics = opt.save_diagnostics;
+  delete opt.save_diagnostics;
   let largeNumbers = 0, images = 0, stage = "inactive", group = "other";
   const list = value => Array.isArray(value) ? value : [];
   const object = value => value && typeof value === "object" && !Array.isArray(value);
@@ -253,6 +255,19 @@
     const key = "chale.xhs.probe.";
     if (Number($persistentStore.read(key + "until")) > Date.now()) {
       $persistentStore.write(JSON.stringify({stage, largeNumbers, images, save: !!opt.media_save}), key + group);
+    }
+  } catch {}
+  try {
+    if (diagnostics && group !== "other") {
+      const key = "chale.xhs.notice." + group;
+      const now = Date.now();
+      if (!(Number($persistentStore.read(key)) > now)) {
+        const label = {modified:"已改写", unchanged:"无需改写", parse:"解析失败", unsupported:"大整数不兼容",
+          invalid_response:"响应异常", edit:"处理异常", inactive:"未处理"}[stage];
+        $notification.post("小红书保存诊断", group === "detail" ? "笔记详情" : "信息流",
+          `${label}，保存开关${opt.media_save ? "开" : "关"}，识别图文 ${images} 条`);
+        $persistentStore.write(String(now + 90000), key);
+      }
     }
   } catch {}
   $done(result);
