@@ -1,14 +1,14 @@
 #!name = 美团精简
-#!desc = 隐藏美团开屏广告、购物车横幅、视频和小团入口，精简推荐、搜索热词及助手技能。拦截指定的 Shark、QUIC 和 HTTPDNS 连接，界面精简需要开启 HTTPS 解密。
+#!desc = 隐藏美团开屏广告、首页活动、酒旅营销、购物车横幅、视频和小团入口，精简推荐、搜索热词及助手技能。拦截指定的 Shark、QUIC 和 HTTPDNS 连接，界面精简需要开启 HTTPS 解密。
 #!author = TG@ZenMoFiShi, Chaleyu
 #!homepage = https://github.com/ZenmoFeiShi/Qx/blob/a3caac4523ef9afafb5c71205d79a23d73a75c4f/MT.snippet
-#!date = 2026-12-28
+#!date = 2026-12-29
 #!system = iOS,iPadOS,macOS
-#!loon_version = 3.5.3(1008)
+#!loon_version = 3.5.5
 #!tag = 美团,去广告
 #!type = normal
 
-# 规则适配美团 12.67.403，响应脚本跟随上游 main 分支。
+# 基础规则参考美团 12.67.403，响应脚本跟随上游 main 分支。
 [Rule]
 # 阻止备用传输通道和 HTTPDNS，保留业务域名的正常请求。
 DOMAIN,shark-mt.meituan.com,REJECT
@@ -24,6 +24,14 @@ DOMAIN,httpdns.meituan.com,REJECT
 DOMAIN,httpdnsvip.meituan.com,REJECT
 DOMAIN,dnspod.meituan.httpdns.qcloud.com,REJECT
 DOMAIN,dnspod.meituan.httpdns.start.qcloud.com,REJECT
+
+# 仅限制需要复写的接口，让客户端回退到 HTTPS。
+AND,((DOMAIN,mt-personalcenter.meituan.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT
+AND,((DOMAIN,feedguess.meituan.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT
+AND,((PROTOCOL,QUIC),(DOMAIN,apimobile.meituan.com)),REJECT
+AND,((PROTOCOL,QUIC),(DOMAIN,assistify.meituan.com)),REJECT
+AND,((PROTOCOL,QUIC),(DOMAIN,mop.meituan.com)),REJECT
+AND,((PROTOCOL,QUIC),(DOMAIN,apihotel.meituan.com)),REJECT
 
 # 仅匹配指定 IP，不额外解析普通域名。
 IP-CIDR,202.90.108.13/32,REJECT,no-resolve
@@ -64,15 +72,31 @@ IP-CIDR6,2402:4e00:40:40::2:373/128,REJECT,no-resolve
 request if ${url} ~= /^https?:\/\/(httpdns|httpdnsvip|httpdnsmultiapi|httpdnsmultiapivip)\.meituan\.com\// then reject(403)
 request if ${url} ~= /^http:\/\/103\.37\.155\.60\/fetch/ then reject(403)
 
+# 让底栏、助手和推荐接口返回完整响应体，避免 304 跳过脚本。
+request if ${url} ~= /^https?:\/\/apimobile\.meituan\.com(?::443)?\/aggroup\/indexTab/ then request.header.del(["If-None-Match", "If-Modified-Since"])
+request if ${url} ~= /^https?:\/\/feedguess\.meituan\.com(?::443)?\/lycoris\/scene\/(gwc_feed1_2265|personalcenter_2154)(\?|$)/ then request.header.del(["If-None-Match", "If-Modified-Since"]) | request.header.set("Accept-Encoding", "gzip")
+request if ${url} ~= /^https?:\/\/mt-personalcenter\.meituan\.com(?::443)?\/usercenter\/display/ then request.header.del(["If-None-Match", "If-Modified-Since"]) | request.header.set("Accept-Encoding", "gzip")
+request if ${url} ~= /^https?:\/\/assistify\.meituan\.com(?::443)?\/assistant\/getAppClientHornConfig/ then request.header.del(["If-None-Match", "If-Modified-Since"])
+
+# 首页活动横幅和主题皮肤。
+response if ${url} ~= /^https?:\/\/apimobile\.meituan\.com(?::443)?\/aggroup\/homepage\/(?:display|moduleRefreshV3)\/?(?:\?|$)/i && ${response.status} == 200 then response.json.jq(`if (try .data.modules catch null | type) == "array" then .data.modules |= map(select(.name? // "" | . != "indexSimplifiedPromotion" and . != "MTSkinChange")) else . end`)
+
+# 酒店、机票和火车票只移除已知营销模块，保留搜索、订单和紧急通知。
+request if ${url} ~= /^https:\/\/apihotel\.meituan\.com(?::443)?\/channel\/strategic\/adBanner\/?(?:\?|$)/i then reject(200, "{\"successful\":true,\"code\":\"20000\",\"message\":\"OK\",\"data\":{\"bizType\":\"1\",\"subBizType\":\"1001\",\"adMode\":\"1\",\"adInfos\":[]}}")
+request if ${url} ~= /^https:\/\/apihotel\.meituan\.com(?::443)?\/api\/altas\/delivery\/queryTrafficDiscountInfo\/?(?:\?|$)/i then reject(200, "{\"status\":0,\"message\":\"成功\",\"data\":{\"code\":401,\"message\":\"结果为空\",\"deliveryBasicInfo\":{},\"deliveryContentList\":[]}}")
+request if ${url} ~= /^https:\/\/apihotel\.meituan\.com(?::443)?\/channel\/strategic\/bottom-bar\/assist\/?(?:\?|$)/i then reject(200, "{\"successful\":true,\"code\":\"20000\",\"message\":\"OK\",\"data\":{}}")
+response if ${url} ~= /^https:\/\/apihotel\.meituan\.com(?::443)?\/channel\/homepage\/(?:accommodation|traffic)(?:[\/?]|$)/i && ${response.status} == 200 then response.json.jq(`if (try .moduleDataList catch null | type) == "array" then .moduleDataList |= map(select(.moduleId? // "" | . != "searcher-marketing" and . != "window-area" and . != "grab-ticket-banner")) else . end`)
+response if ${url} ~= /^https:\/\/apihotel\.meituan\.com(?::443)?\/naruto\/hotel\/core\/router\/poiinfo\/?(?:\?|$)/i && ${response.status} == 200 then response.json.jq(`if (try .results catch null | type) == "array" then .results |= map(if (try .data.data.navigation catch null | type) == "object" then del(.data.data.navigation.liveInfo) else . end) else . end`)
+
 [Script]
-response if ${url} ~= /^https?:\/\/apimobile\.meituan\.com\/aggroup\/indexTab/ && ${response.status} == 200 then script("https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js") with tag="美团 · 底栏视频和小团", requires_body=true, timeout=5
-response if ${url} ~= /^https?:\/\/feedguess\.meituan\.com\/lycoris\/scene\/(gwc_feed1_2265|personalcenter_2154)(\?|$)/ && ${response.status} == 200 then script("https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js") with tag="美团 · 购物车和个人中心推荐", requires_body=true, timeout=5
-response if ${url} ~= /^https?:\/\/mt-personalcenter\.meituan\.com\/usercenter\/display/ && ${response.status} == 200 then script("https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js") with tag="美团 · 个人中心交叉推荐", requires_body=true, timeout=5
-response if ${url} ~= /^https?:\/\/apimobile\.meituan\.com\/group\/v1\/deal\/searchpage\/defaultword/ && ${response.status} == 200 then script("https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js") with tag="美团 · 搜索默认词", requires_body=true, timeout=5
-response if ${url} ~= /^https?:\/\/apimobile\.meituan\.com\/group\/v1\/deal\/searchpage\/hotword\/city\/divide\/hotrecommend\// && ${response.status} == 200 then script("https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js") with tag="美团 · 搜索热榜和气泡", requires_body=true, timeout=5
-response if ${url} ~= /^https?:\/\/assistify\.meituan\.com\/assistant\/getAppClientHornConfig/ && ${response.status} == 200 then script("https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js") with tag="美团 · 助手技能", requires_body=true, timeout=5
-response if ${url} ~= /^https?:\/\/mop\.meituan\.com\/mop\/entry\/shoppingCartEntry/ && ${response.status} == 200 then script("https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js") with tag="美团 · 购物车横幅", requires_body=true, timeout=5
-response if ${url} ~= /^https?:\/\/mop\.meituan\.com\/api\/entryModule\/startupPicture/ && ${response.status} == 200 then script("https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js") with tag="美团 · 开屏广告", requires_body=true, timeout=5
+response if ${url} ~= /^https?:\/\/apimobile\.meituan\.com(?::443)?\/aggroup\/indexTab/ && ${response.status} == 200 then script("https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js") with tag="美团 · 底栏视频和小团", requires_body=true, timeout=5
+response if ${url} ~= /^https?:\/\/feedguess\.meituan\.com(?::443)?\/lycoris\/scene\/(gwc_feed1_2265|personalcenter_2154)(\?|$)/ && ${response.status} == 200 then script("https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js") with tag="美团 · 购物车和个人中心推荐", requires_body=true, timeout=5
+response if ${url} ~= /^https?:\/\/mt-personalcenter\.meituan\.com(?::443)?\/usercenter\/display/ && ${response.status} == 200 then script("https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js") with tag="美团 · 个人中心交叉推荐", requires_body=true, timeout=5
+response if ${url} ~= /^https?:\/\/apimobile\.meituan\.com(?::443)?\/group\/v1\/deal\/searchpage\/defaultword/ && ${response.status} == 200 then script("https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js") with tag="美团 · 搜索默认词", requires_body=true, timeout=5
+response if ${url} ~= /^https?:\/\/apimobile\.meituan\.com(?::443)?\/group\/v1\/deal\/searchpage\/hotword\/city\/divide\/hotrecommend\// && ${response.status} == 200 then script("https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js") with tag="美团 · 搜索热榜和气泡", requires_body=true, timeout=5
+response if ${url} ~= /^https?:\/\/assistify\.meituan\.com(?::443)?\/assistant\/getAppClientHornConfig/ && ${response.status} == 200 then script("https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js") with tag="美团 · 助手技能", requires_body=true, timeout=5
+response if ${url} ~= /^https?:\/\/mop\.meituan\.com(?::443)?\/mop\/entry\/shoppingCartEntry/ && ${response.status} == 200 then script("https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js") with tag="美团 · 购物车横幅", requires_body=true, timeout=5
+response if ${url} ~= /^https?:\/\/mop\.meituan\.com(?::443)?\/api\/entryModule\/startupPicture/ && ${response.status} == 200 then script("https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js") with tag="美团 · 开屏广告", requires_body=true, timeout=5
 
 [Mitm]
-hostname = apimobile.meituan.com,feedguess.meituan.com,mop.meituan.com,mt-personalcenter.meituan.com,assistify.meituan.com,httpdns.meituan.com,httpdnsmultiapi.meituan.com
+hostname = apihotel.meituan.com,apimobile.meituan.com,feedguess.meituan.com,mop.meituan.com,mt-personalcenter.meituan.com,assistify.meituan.com,httpdns.meituan.com,httpdnsmultiapi.meituan.com

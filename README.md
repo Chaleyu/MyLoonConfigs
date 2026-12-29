@@ -66,7 +66,11 @@ QUIC 回退已并入主插件，只拒绝插件 `[Mitm]` 清单内 14 个主机�
 
 默认启用[美团精简插件](plugins/Meituan.lpx)。插件根据 [ZenMoFiShi 的美团 12.67.403 规则](https://github.com/ZenmoFeiShi/Qx/blob/a3caac4523ef9afafb5c71205d79a23d73a75c4f/MT.snippet)改写。8 条响应规则直接引用[上游 main 分支的 MT.js](https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js)，Loon 刷新脚本后即可使用上游更新。接口路径、拦截规则和 HTTPS 解密域名仍由本仓库维护。
 
-域名通配规则需要 Loon build 1008 或更高版本。隐藏开屏广告、购物车横幅、推荐内容、视频和小团入口，以及清理搜索热词和助手技能，需要在 Loon 中开启复写、脚本和 HTTPS 解密，并信任本机证书。如需恢复美团原有界面，可在插件列表停用「美团精简」并重启美团。
+参考 [xingjiu29 的插件](https://gist.githubusercontent.com/xingjiu29/64571d784c3bb043d0094db48d4d8949/raw/a91a464ba258b0b4f629939ea65ad332671261b5/Meituan.plugin)，对底栏、助手、购物车推荐和个人中心请求去掉条件缓存头，避免 304 响应跳过脚本。仅对相关主机限制 QUIC 或 443 端口的非 HTTPS 连接。
+
+参考 [Xiang-0925 的插件](https://raw.githubusercontent.com/Xiang-0925/Loon-Plugins/main/meituan.plugin)，用内置 jq 过滤首页活动横幅、主题皮肤、酒旅首页营销模块和酒店详情直播入口。酒店广告、交通优惠推广和底部助手接口返回空内容。保留钱包、工具栏、搜索、订单、紧急通知和酒店问答。
+
+建议使用 Loon 3.5.5 或更高版本。隐藏开屏广告、购物车横幅、推荐内容、视频和小团入口，以及清理搜索热词和助手技能，需要在 Loon 中开启复写、脚本和 HTTPS 解密，并信任本机证书。如需恢复美团原有界面，可在插件列表停用「美团精简」并重启美团。
 
 ## 规则顺序
 

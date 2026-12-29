@@ -42,7 +42,7 @@ CASES = {
         "www.bilibili.com www.gov.cn registry.npmmirror.com mirrors.tuna.tsinghua.edu.cn "
         "api.brew.sh www.mathworks.com www.speedtest.cn speedtest.hk.chinamobile.com "
         "apimobile.meituan.com feedguess.meituan.com mop.meituan.com "
-        "mt-personalcenter.meituan.com assistify.meituan.com "
+        "mt-personalcenter.meituan.com assistify.meituan.com apihotel.meituan.com "
         "sample.orb.local router.home.arpa printer.local router.lan 223.5.5.5"
     ),
 }
