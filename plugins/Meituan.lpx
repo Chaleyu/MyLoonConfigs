@@ -39,6 +39,12 @@ AND,((PROTOCOL,QUIC),(DOMAIN,assistify.meituan.com)),REJECT
 AND,((PROTOCOL,QUIC),(DOMAIN,mop.meituan.com)),REJECT
 AND,((PROTOCOL,QUIC),(DOMAIN,apihotel.meituan.com)),REJECT
 
+# 美团直接连接 shark-mt 和 mquic-mt 时，按协议限制 443，保留购物车使用的默认通道。
+AND,((PROTOCOL,TCP),(DEST-PORT,443),(IP-CIDR,101.50.8.60/32,no-resolve)),REJECT
+AND,((PROTOCOL,TCP),(DEST-PORT,443),(IP-CIDR,103.63.160.60/32,no-resolve)),REJECT
+AND,((PROTOCOL,QUIC),(DEST-PORT,443),(IP-CIDR,101.50.8.65/32,no-resolve)),REJECT
+AND,((PROTOCOL,QUIC),(DEST-PORT,443),(IP-CIDR,103.63.160.65/32,no-resolve)),REJECT
+
 # 仅匹配指定 IP，不额外解析普通域名。
 IP-CIDR,202.90.108.13/32,REJECT,no-resolve
 IP-CIDR,202.90.110.46/32,REJECT,no-resolve
