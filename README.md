@@ -62,6 +62,10 @@ STUN 例外只在**规则模式**下生效。请将 `disable-stun = false` 与 `
 
 插件对 `[Mitm]` 中的 14 个主机拒绝 QUIC。小红书也会直接连接 IP，此时域名规则无法命中。插件仅对实测的 5 个单独 IP 拒绝 443 端口的 QUIC，保留 HTTPS 和其他 UDP，不对 IP 增加解密。共用这些地址的其他应用也可能回退到 TCP。地址因地区和时间而异，若失效请先核对请求记录中的 QUIC 目标。关闭全部八个开关仍会执行网络规则，停用插件即可停止回退。旧配置可移除独立的「小红书 QUIC 回退」订阅。升级后请检查合并后的开关，旧版细项设置无法一一对应。
 
+**仅针对小红书的调度实验**。可在保留主插件的情况下单独添加[小红书 HTTPDNS 回退实验](https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/plugins/Xiaohongshu-HTTPDNS.lpx)，测试时停用范围更广的国内 IP 回退插件。实验插件只对 `gslb.xiaohongshu.com` 解密，在 `/api/httpdns/v1/domains` 和 `/api/gslb/v1/domainNew` 的成功响应里清空 `edith`、`www`、`rec`、`so`、`ci` 五个小红书主机的主备地址，关闭这些条目的测速。不添加 IP 或协议拦截规则。脚本按接口和域名匹配，无法区分调用同一接口的不同 App。
+
+这两个接口没有已确认的 QUIC 开关。客户端可能改用系统 DNS，也可能继续使用旧地址或加载失败。待旧缓存过期后重启小红书，检查新图文的保存按钮、相册水印和 Loon 详情请求的脚本标记。加载异常时停用实验插件并重启小红书。运行 `node --test scripts/test_xiaohongshu_httpdns.js` 可检查改写范围。
+
 **换网后保存按钮再次置灰或图片带 ID**，可单独试用[国内 IP 的 QUIC 443 回退](https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/plugins/CN-IP-QUIC-Fallback.lpx)。主配置默认不加载它。保留小红书主插件，添加后彻底退出小红书，再打开一篇新图文测试。按 [Loon IP 规则](https://nsloon.app/docs/Rule/ip_rule/)，`no-resolve` 不主动为域名查 DNS。规则只拒绝已有目标 IP 且 GEOIP 判定为中国大陆的 QUIC 443。它对所有应用和网络生效，不增加解密域名。若其他应用变慢或加载失败，停用此独立插件即可。
 
 接口参考 [fmz200 插件](https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/split/partX/Xiaohongshu.lpx)和[响应脚本](https://github.com/fmz200/wool_scripts/blob/main/Scripts/xiaohongshu/xiaohongshu.js)，补接好友动态和关注推荐接口。首页和同城图文过滤参考 [ddgksf2013 规则的 Marsdlc 移植版](https://github.com/Marsdlc/loon-plugins/blob/main/plugins/XiaoHongShuBlockVideo.plugin)。仅解密插件列出的主机，其他子域名上的接口不处理。运行 `node --test scripts/test_xiaohongshu.js` 可离线检查开关、URL 匹配和媒体缓存。

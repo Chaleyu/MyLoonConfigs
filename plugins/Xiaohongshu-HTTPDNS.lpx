@@ -1,0 +1,14 @@
+#!name = 小红书 HTTPDNS 回退实验
+#!desc = 仅清空小红书指定业务域名的调度地址并关闭测速，尝试让客户端使用系统 DNS。需开启脚本和 HTTPS 解密。若小红书加载异常请停用。
+#!author = Chaleyu
+#!homepage = https://github.com/Chaleyu/MyLoonConfigs
+#!date = 2026-12-29
+#!system = iOS,iPadOS,macOS
+#!loon_version = 3.5.1(983)
+#!type = normal
+
+[Script]
+response if ${url} ~= /^https:\/\/gslb\.xiaohongshu\.com(?::443)?\/api\/(?:httpdns\/v1\/domains|gslb\/v1\/domainNew)(?:\?|$)/ && ${response.status} == 200 then script("https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/scripts/xiaohongshu_httpdns.js") with tag="小红书调度回退", requires_body=true, timeout=5
+
+[Mitm]
+hostname = gslb.xiaohongshu.com
