@@ -60,7 +60,7 @@ STUN 例外只在**规则模式**下生效。请将 `disable-stun = false` 与 `
 
 开启「无水印保存与复制」后，[本仓库脚本](scripts/xiaohongshu.js)在 Loon 本地缓存最多 80 条媒体 ID 和地址，15 分钟后不再使用，下次写入时清理。遇到未匹配的 ID 或错误响应时保留原地址或响应。超出安全整数范围的数字按原文写回，旧版 JS 引擎不支持无损写回时保留原响应。脚本不记录完整响应，不改用户标识。
 
-QUIC 回退已并入主插件，只拒绝插件 `[Mitm]` 清单内 14 个主机的 QUIC 连接。关闭全部八个开关仍会执行网络规则，停用插件即可停止回退。旧配置可移除独立的「小红书 QUIC 回退」订阅。升级后请检查合并后的开关，旧版细项设置无法一一对应。
+插件对 `[Mitm]` 中的 14 个主机拒绝 QUIC。小红书也会直接连接 IP，此时域名规则无法命中。插件仅对实测的 5 个单独 IP 拒绝 443 端口的 QUIC，保留 HTTPS 和其他 UDP，不对 IP 增加解密。共用这些地址的其他应用也可能回退到 TCP。地址因地区和时间而异，若失效请先核对请求记录中的 QUIC 目标。关闭全部八个开关仍会执行网络规则，停用插件即可停止回退。旧配置可移除独立的「小红书 QUIC 回退」订阅。升级后请检查合并后的开关，旧版细项设置无法一一对应。
 
 接口参考 [fmz200 插件](https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/split/partX/Xiaohongshu.lpx)和[响应脚本](https://github.com/fmz200/wool_scripts/blob/main/Scripts/xiaohongshu/xiaohongshu.js)，补接好友动态和关注推荐接口。首页和同城图文过滤参考 [ddgksf2013 规则的 Marsdlc 移植版](https://github.com/Marsdlc/loon-plugins/blob/main/plugins/XiaoHongShuBlockVideo.plugin)。仅解密插件列出的主机，其他子域名上的接口不处理。运行 `node --test scripts/test_xiaohongshu.js` 可离线检查开关、URL 匹配和媒体缓存。
 

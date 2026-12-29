@@ -131,7 +131,12 @@ test("eight switches, four default filters and built-in QUIC fallback", () => {
   });
   const network = plugin.split("[Rule]")[1].split("[Rewrite]")[0].split("\n")
     .filter(line => line && !line.startsWith("#"));
-  assert.deepEqual(network, hosts.map(host => `AND,((PROTOCOL,QUIC),(DOMAIN,${host})),REJECT`));
+  const endpoints = ["117.88.123.99", "119.45.249.52", "101.227.133.99", "81.69.116.86", "1.13.111.59"];
+  assert.deepEqual(network, [
+    ...hosts.map(host => `AND,((PROTOCOL,QUIC),(DOMAIN,${host})),REJECT`),
+    ...endpoints.map(ip => `AND,((PROTOCOL,QUIC),(DEST-PORT,443),(IP-CIDR,${ip}/32,no-resolve)),REJECT`)
+  ]);
+  assert(endpoints.every(ip => !hosts.includes(ip)));
   const config = fs.readFileSync(__dirname + "/../Loon_Auto_Select_Config.lcf", "utf8");
   assert.doesNotMatch(config, /Xiaohongshu-QUIC/);
   assert.match(config, /Xiaohongshu\.lpx, enabled=true/);
