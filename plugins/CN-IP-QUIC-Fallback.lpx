@@ -1,0 +1,10 @@
+#!name = 国内 IP 的 QUIC 443 回退
+#!desc = 可选排障规则。拒绝目标 IP 归属中国大陆的 QUIC 443，不主动解析域名。影响所有应用，切换 Wi-Fi 和蜂窝网络后仍生效。若加载异常请停用。
+#!author = Chaleyu
+#!homepage = https://github.com/Chaleyu/MyLoonConfigs
+#!date = 2026-12-29
+#!system = iOS,iPadOS,macOS
+#!type = normal
+
+[Rule]
+AND,((PROTOCOL,QUIC),(DEST-PORT,443),(GEOIP,CN,no-resolve)),REJECT

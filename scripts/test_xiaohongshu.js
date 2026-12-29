@@ -248,3 +248,13 @@ test("boolean strings do not enable disabled switches", () => {
     assert.equal(!!body,media_save === "true");
   }
 });
+
+test("optional domestic QUIC fallback is separate and limited to port 443", () => {
+  const name = "CN-IP-QUIC-Fallback.lpx";
+  const fallback = fs.readFileSync(__dirname + "/../plugins/" + name, "utf8");
+  assert.deepEqual(fallback.split(/\r?\n/).filter(line => line && !line.startsWith("#")), [
+    "[Rule]", "AND,((PROTOCOL,QUIC),(DEST-PORT,443),(GEOIP,CN,no-resolve)),REJECT"
+  ]);
+  assert(!fs.readFileSync(__dirname + "/../Loon_Auto_Select_Config.lcf", "utf8").includes(name));
+  assert(!plugin.includes("GEOIP,CN"));
+});
