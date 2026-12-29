@@ -1,6 +1,9 @@
 // Loon response script. Interface references and defaults are in README.md.
 (() => {
-  const opt = typeof $argument === "object" && $argument || {};
+  const args = typeof $argument === "object" && $argument || {};
+  const opt = {};
+  for (const k of Object.keys(args)) opt[k] = args[k] === true || args[k] === "true";
+  let largeNumbers = 0, images = 0, stage = "inactive", group = "other";
   const list = value => Array.isArray(value) ? value : [];
   const object = value => value && typeof value === "object" && !Array.isArray(value);
   const ad = x => !!(x?.ads_info || x?.ad_info || x?.is_ad === true ||
@@ -18,7 +21,13 @@
     return cache;
   }
 
+  // Raw JSON values are objects. Use their exact digits across cache reads.
+  function mediaId(id) {
+    return JSON.isRawJSON?.(id) ? id.rawJSON : id;
+  }
+
   function remember(kind, id, stream) {
+    id = mediaId(id);
     if (!id || !stream) return;
     const best = [...list(stream.h265), ...list(stream.h264)]
       .filter(s => /^https?:\/\//i.test(s?.master_url))
@@ -32,6 +41,7 @@
   }
 
   function lookup(kind, id) {
+    id = mediaId(id);
     return id && media().find(row => row.kind === kind && row.id === id)?.url;
   }
 
@@ -69,6 +79,7 @@
       const isImage = !isVideo && (n.type === "normal" || list(n.images_list).length > 0 ||
         list(n.function_switch).some(x => x?.type === "image_download"));
       if (isImage) {
+        images++;
         if (n.media_save_config == null) n.media_save_config = {};
         if (n.function_switch == null) n.function_switch = [];
       }
@@ -202,29 +213,47 @@
   }
 
   function run() {
-    if (!Object.values(opt).includes(true) || !$response.body || $response.status >= 400) return {};
     const path = $request.url.split(/[?#]/)[0].match(/\/api\/sns\/v\d+\/(.+?)\/?$/i)?.[1];
     if (!path) return {};
-    const obj = JSON.parse($response.body, (_, value) => {
-      // Re-serializing an unsafe numeric ID can silently change it.
-      if (Number.isInteger(value) && !Number.isSafeInteger(value)) throw Error("unsafe integer");
-      return value;
+    const route = path.toLowerCase();
+    if (["note/feed", "note/imagefeed"].includes(route)) group = "detail";
+    else if (["homefeed", "localfeed", "search/notes", "followfeed",
+        "user/followings/followfeed"].includes(route)) group = "feed";
+    if (!Object.values(opt).includes(true) || !$response.body || $response.status >= 400) return {};
+    stage = "parse";
+    const obj = JSON.parse($response.body, (_, value, context) => {
+      if (typeof value !== "number" || Math.abs(value) <= Number.MAX_SAFE_INTEGER) return value;
+      largeNumbers++;
+      // Only the original token can be emitted without rounding. Fail closed on older engines.
+      if (!context?.source || !JSON.rawJSON) {
+        stage = "unsupported";
+        throw Error("lossless number parsing unavailable");
+      }
+      return JSON.rawJSON(context.source);
     });
+    stage = "invalid_response";
     if (!obj?.data || typeof obj.data !== "object" || obj.success === false ||
         (obj.code != null && Number(obj.code) !== 0)) return {};
+    stage = "edit";
     const before = JSON.stringify(obj);
-    const route = path.toLowerCase();
     edit(obj, route);
-    if (opt.media_save && ["homefeed", "localfeed", "search/notes", "followfeed",
-        "user/followings/followfeed"].includes(route)) notes(obj.data);
+    if (opt.media_save && group === "feed") notes(obj.data);
     if (dirty) {
       try { $persistentStore.write(JSON.stringify(cache), key); } catch {}
     }
     const body = JSON.stringify(obj);
+    stage = before === body ? "unchanged" : "modified";
     return before === body ? {} : { body };
   }
 
   let result = {};
   try { result = run(); } catch {}
+  // Opt-in, time-limited counters only. Never store a URL, ID or response here.
+  try {
+    const key = "chale.xhs.probe.";
+    if (Number($persistentStore.read(key + "until")) > Date.now()) {
+      $persistentStore.write(JSON.stringify({stage, largeNumbers, images, save: !!opt.media_save}), key + group);
+    }
+  } catch {}
   $done(result);
 })();

@@ -22,7 +22,7 @@ function match(url) {
 }
 
 let cache;
-function run(path, data, flags, raw = JSON.stringify({ data })) {
+function execute(path, flags, raw, runtime = {}) {
   const url = base + path + "?next=/search/notes";
   const keys = match(url);
   const calls = [];
@@ -30,12 +30,18 @@ function run(path, data, flags, raw = JSON.stringify({ data })) {
     $request: { url }, $response: { body: raw },
     $argument: Object.fromEntries(keys.map(k => [k, flags ? flags.includes(k) : defaults[k]])),
     $persistentStore: { read: () => cache, write: s => { cache = s; } },
+    ...runtime,
     $done: value => calls.push(value)
   });
   assert.equal(calls.length, 1);
-  if (!calls[0].body) return data;
+  return calls[0];
+}
+
+function run(path, data, flags, raw = JSON.stringify({ data })) {
+  const result = execute(path, flags, raw);
+  if (!result.body) return data;
   assert.notDeepEqual(flags, [], "all switches off must pass through");
-  return JSON.parse(calls[0].body).data;
+  return JSON.parse(result.body).data;
 }
 
 test("plugin bindings, request scope and alternate hosts", () => {
@@ -97,7 +103,7 @@ for (const [key,path,input,expected] of cases) test(key+" "+path, () => {
 
 test("defaults, malformed and failed responses", () => {
   assert.deepEqual(run("homefeed",[ad,live,goods,pic]),[live,goods,{type:"normal"}]);
-  for (const raw of ["", "bad", '{"code":1,"data":[{"ads_info":{}}]}', '{"data":[{"ads_info":{},"id":9007199254740993}]}']) {
+  for (const raw of ["", "bad", '{"code":1,"data":[{"ads_info":{}}]}']) {
     assert.equal(run("homefeed",null,undefined,raw),null);
   }
 });
@@ -184,4 +190,56 @@ test("conditional cache refresh only for image detail with media_save", () => {
   }
   for (const path of ["homefeed","note/feed_extra","note/video/save","note/videofeed"])
     assert(!refresh[0].regex.test(base + path));
+});
+
+test("unsafe integers survive image edits as exact JSON numbers", () => {
+  for (const id of ["123", "9007199254740993", "-9223372036854775808", "18446744073709551615"]) {
+    const raw = `{"trace":${id},"data":[{"id":${id},"type":"normal","text":"${id}","media_save_config":{"disable_save":true,"disable_watermark":false},"function_switch":[{"type":"image_download","enable":false}]}]}`;
+    const {body} = execute("note/imagefeed", ["media_save"], raw);
+    assert(body?.includes(`"trace":${id},`));
+    assert(body.includes(`"id":${id},`));
+    const n = JSON.parse(body).data[0];
+    assert.equal(n.text, id);
+    assert.deepEqual(n.media_save_config, {disable_save:false,disable_watermark:true});
+    assert.equal(n.function_switch[0].enable, true);
+    assert.equal(execute("note/imagefeed", [], raw).body, undefined);
+  }
+});
+
+test("adjacent large numeric video IDs have distinct stable cache keys", () => {
+  cache = undefined;
+  for (const id of ["9007199254740992","9007199254740993"]) {
+    execute("note/videofeed", ["media_save"], `{"data":[{"id":${id},"video_info_v2":{"media":{"stream":{"h264":[{"master_url":"https://example.org/${id}"}]}}}}]}`);
+  }
+  for (const id of ["9007199254740992","9007199254740993"]) {
+    const {body} = execute("note/video/save", ["media_save"], `{"data":{"note_id":${id}}}`);
+    assert.equal(JSON.parse(body).data.download_url, "https://example.org/" + id);
+  }
+});
+
+test("diagnostics expire, exclude payload data and report lossless parsing fallback", () => {
+  const raw = '{"trace":9007199254740993,"data":[{"type":"normal","text":"private"}]}';
+  const writes = {};
+  const runtime = {$persistentStore:{
+    read: key => key === "chale.xhs.probe.until" ? String(Date.now()+60000) : null,
+    write: (value,key) => { writes[key] = JSON.parse(value); }
+  }};
+  const key = "chale.xhs.probe.detail";
+  assert(execute("note/feed",["media_save"],raw,runtime).body);
+  assert.deepEqual(writes[key], {stage:"modified",largeNumbers:1,images:1,save:true});
+  const legacy = {parse: (body, fn) => JSON.parse(body,(k,v)=>fn(k,v)), stringify:JSON.stringify};
+  assert.equal(execute("note/feed",["media_save"],raw,{...runtime,JSON:legacy}).body,undefined);
+  assert.equal(writes[key].stage,"unsupported");
+  runtime.$persistentStore.read = () => "1";
+  delete writes[key];
+  assert(execute("note/feed",["media_save"],raw,runtime).body);
+  assert.deepEqual(writes,{});
+});
+
+test("boolean strings do not enable disabled switches", () => {
+  const raw = '{"data":[{"type":"normal"}]}';
+  for (const media_save of ["true","false"]) {
+    const {body} = execute("note/imagefeed", undefined, raw, {$argument:{media_save,quality:"false"}});
+    assert.equal(!!body,media_save === "true");
+  }
 });
