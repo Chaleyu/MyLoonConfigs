@@ -1,7 +1,7 @@
 #!name = 小红书精简
 #!desc = 默认过滤开屏、弹窗和广告。搜索、信息流、笔记与评论可单独设置。需开启复写、脚本和 HTTPS 解密。
 #!author = Chaleyu
-#!homepage = https://github.com/Chaleyu/loon
+#!homepage = https://github.com/Chaleyu/MyLoonConfigs
 #!date = 2026-12-29
 #!system = iOS,iPadOS,macOS
 #!loon_version = 3.5.1(983)
@@ -52,11 +52,11 @@ request if ${preload} == true && ${url} ~= /^https?:\/\/edith\.(?:xiaohongshu|rn
 request if ${comment_image} == true && ${url} ~= /^https?:\/\/ci\.(?:xiaohongshu|rnote)\.com\/system_config\/watermark(?:[\/?]|$)/i then reject_img(200)
 
 [Script]
-response if ${url} ~= /^https?:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/system_service\/(?:config|splash_config)(?:[\/?]|$)/i then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/xiaohongshu.js", {${splash}, ${theme}, ${store}}) with tag="小红书启动", requires_body=true, timeout=10
-response if ${url} ~= /^https?:\/\/(?:edith|so)\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/search\/(?:banner_list|hot_list|hint|trending|notes)(?:[\/?]|$)/i then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/xiaohongshu.js", {${banner}, ${hot}, ${hint}, ${trending}, ${search_ads}, ${notes_only}}) with tag="小红书搜索", requires_body=true, timeout=10
-response if ${url} ~= /^https?:\/\/(?:edith|rec|www)\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/(?:homefeed|localfeed|followfeed|user\/followings\/followfeed|recommend\/user\/follow_recommend)(?:[\/?]|$)/i then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/xiaohongshu.js", {${feed_ads}, ${live}, ${goods}, ${questions}, ${pictures_only}, ${follow}, ${friends}}) with tag="小红书信息流", requires_body=true, timeout=10
-response if ${url} ~= /^https?:\/\/(?:edith|rec|www)\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/note\/(?:widgets|imagefeed|feed|videofeed|live_photo\/save|video\/save)(?:[\/?]|$)/i then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/xiaohongshu.js", {${widgets}, ${vote}, ${copy_text}, ${save}, ${watermark}, ${quality}, ${photo}}) with tag="小红书笔记", requires_body=true, timeout=10
-response if ${url} ~= /^https?:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/(?:note\/comment\/(?:list|sub_comments)|interaction\/comment\/video\/download)(?:[\/?]|$)/i then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/xiaohongshu.js", {${stickers}, ${comment_video}}) with tag="小红书评论", requires_body=true, timeout=10
+response if ${url} ~= /^https?:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/system_service\/(?:config|splash_config)(?:[\/?]|$)/i then script("https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/scripts/xiaohongshu.js", {${splash}, ${theme}, ${store}}) with tag="小红书启动", requires_body=true, timeout=10
+response if ${url} ~= /^https?:\/\/(?:edith|so)\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/search\/(?:banner_list|hot_list|hint|trending|notes)(?:[\/?]|$)/i then script("https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/scripts/xiaohongshu.js", {${banner}, ${hot}, ${hint}, ${trending}, ${search_ads}, ${notes_only}}) with tag="小红书搜索", requires_body=true, timeout=10
+response if ${url} ~= /^https?:\/\/(?:edith|rec|www)\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/(?:homefeed|localfeed|followfeed|user\/followings\/followfeed|recommend\/user\/follow_recommend)(?:[\/?]|$)/i then script("https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/scripts/xiaohongshu.js", {${feed_ads}, ${live}, ${goods}, ${questions}, ${pictures_only}, ${follow}, ${friends}}) with tag="小红书信息流", requires_body=true, timeout=10
+response if ${url} ~= /^https?:\/\/(?:edith|rec|www)\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/note\/(?:widgets|imagefeed|feed|videofeed|live_photo\/save|video\/save)(?:[\/?]|$)/i then script("https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/scripts/xiaohongshu.js", {${widgets}, ${vote}, ${copy_text}, ${save}, ${watermark}, ${quality}, ${photo}}) with tag="小红书笔记", requires_body=true, timeout=10
+response if ${url} ~= /^https?:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/(?:note\/comment\/(?:list|sub_comments)|interaction\/comment\/video\/download)(?:[\/?]|$)/i then script("https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/scripts/xiaohongshu.js", {${stickers}, ${comment_video}}) with tag="小红书评论", requires_body=true, timeout=10
 
 [Mitm]
 hostname = edith.xiaohongshu.com, www.xiaohongshu.com, ci.xiaohongshu.com, rec.xiaohongshu.com, so.xiaohongshu.com, edith.rnote.com, www.rnote.com, ci.rnote.com, rec.rnote.com, so.rnote.com, ads-img-qc.xhscdn.com, ads-video-al.xhscdn.com, ads-video-qc.xhscdn.com, t-ads.xiaohongshu.com

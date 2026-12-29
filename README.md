@@ -43,7 +43,7 @@ STUN 例外只在**规则模式**下生效。请将 `disable-stun = false` 与 `
 
 ## 小红书精简
 
-主配置默认启用[小红书精简](plugins/Xiaohongshu.lpx)。已有配置可单独添加[插件订阅](https://raw.githubusercontent.com/Chaleyu/loon/main/plugins/Xiaohongshu.lpx)，停用同类插件，开启复写、脚本和 HTTPS 解密并信任本机证书。按 [Loon 插件文档](https://nsloon.app/docs/Plugin/)使用 3.5.1 (983) 起的布尔参数和脚本语法。在插件详情中调整开关后重新加载对应页面。开屏素材有缓存，必要时清理小红书缓存再重启。
+主配置默认启用[小红书精简](plugins/Xiaohongshu.lpx)。已有配置可单独添加[插件订阅](https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/plugins/Xiaohongshu.lpx)，停用同类插件，开启复写、脚本和 HTTPS 解密并信任本机证书。按 [Loon 插件文档](https://nsloon.app/docs/Plugin/)使用 3.5.1 (983) 起的布尔参数和脚本语法。在插件详情中调整开关后重新加载对应页面。开屏素材有缓存，必要时清理小红书缓存再重启。
 
 | 范围 | 默认开启 | 按需开启 |
 | --- | --- | --- |
