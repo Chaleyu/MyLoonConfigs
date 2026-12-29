@@ -66,11 +66,15 @@ QUIC 回退已并入主插件，只拒绝插件 `[Mitm]` 清单内 14 个主机�
 
 ## 美团精简
 
-默认启用[美团精简插件](plugins/Meituan.lpx)。插件根据 [ZenMoFiShi 的美团 12.67.403 规则](https://github.com/ZenmoFeiShi/Qx/blob/a3caac4523ef9afafb5c71205d79a23d73a75c4f/MT.snippet)改写。8 条响应规则直接引用[上游 main 分支的 MT.js](https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js)，Loon 刷新脚本后即可使用上游更新。接口路径、拦截规则和 HTTPS 解密域名仍由本仓库维护。
+默认启用[美团精简插件](plugins/Meituan.lpx)。插件根据 [ZenMoFiShi 的美团 12.67.403 规则](https://github.com/ZenmoFeiShi/Qx/blob/a3caac4523ef9afafb5c71205d79a23d73a75c4f/MT.snippet)改写。在插件设置中可分别关闭「隐藏底栏视频」「隐藏底栏小团」「隐藏购物车推荐」「隐藏个人中心推荐」，四项默认开启。个人中心开关同时控制推荐列表和交叉推荐，购物车横幅单独去广告。更改后重启美团。
+
+底栏和推荐由[本仓库脚本](scripts/meituan.js)处理，其余 5 条响应规则直接引用[上游 main 分支的 MT.js](https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js)，Loon 刷新脚本后即可使用上游更新。接口路径、拦截规则和 HTTPS 解密域名仍由本仓库维护。
 
 参考 [xingjiu29 的插件](https://gist.githubusercontent.com/xingjiu29/64571d784c3bb043d0094db48d4d8949/raw/a91a464ba258b0b4f629939ea65ad332671261b5/Meituan.plugin)，对底栏、助手、购物车推荐和个人中心请求去掉条件缓存头，避免 304 响应跳过脚本。仅对相关主机限制 QUIC 或 443 端口的非 HTTPS 连接。
 
 参考 [Xiang-0925 的插件](https://raw.githubusercontent.com/Xiang-0925/Loon-Plugins/main/meituan.plugin)，用内置 jq 过滤首页活动横幅、主题皮肤、酒旅首页营销模块和酒店详情直播入口。酒店广告、交通优惠推广和底部助手接口返回空内容。保留钱包、工具栏、搜索、订单、紧急通知和酒店问答。
+
+维护时用 `node --test scripts/test_meituan.js` 检查四个开关的 16 种组合。用 `loon-cli profile validate` 校验主配置。macOS Loon 0.6.0（1030）的配置校验器会对含 `[Argument]` 的插件返回 `invalid_profile`。请通过插件入口加载候选文件，核对 `loaded=true`、`hasLoadError=false` 和该插件的规则列表，验证后移除临时副本。
 
 建议使用 Loon 3.5.5 或更高版本。隐藏开屏广告、购物车横幅、推荐内容、视频和小团入口，以及清理搜索热词和助手技能，需要在 Loon 中开启复写、脚本和 HTTPS 解密，并信任本机证书。如需恢复美团原有界面，可在插件列表停用「美团精简」并重启美团。
 

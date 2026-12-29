@@ -8,7 +8,13 @@
 #!tag = 美团,去广告
 #!type = normal
 
-# 基础规则参考美团 12.67.403，响应脚本跟随上游 main 分支。
+# 基础规则参考美团 12.67.403，底栏和推荐由本仓库脚本处理。
+[Argument]
+hide_video = switch,true,type=boolean,tag=隐藏底栏视频
+hide_xiaotuan = switch,true,type=boolean,tag=隐藏底栏小团
+hide_cart = switch,true,type=boolean,tag=隐藏购物车推荐,desc=不影响购物车横幅去广告
+hide_mine = switch,true,type=boolean,tag=隐藏个人中心推荐,desc=同时隐藏推荐列表和交叉推荐模块
+
 [Rule]
 # 阻止备用传输通道和 HTTPDNS，保留业务域名的正常请求。
 DOMAIN,shark-mt.meituan.com,REJECT
@@ -89,9 +95,9 @@ response if ${url} ~= /^https:\/\/apihotel\.meituan\.com(?::443)?\/channel\/home
 response if ${url} ~= /^https:\/\/apihotel\.meituan\.com(?::443)?\/naruto\/hotel\/core\/router\/poiinfo\/?(?:\?|$)/i && ${response.status} == 200 then response.json.jq(`if (try .results catch null | type) == "array" then .results |= map(if (try .data.data.navigation catch null | type) == "object" then del(.data.data.navigation.liveInfo) else . end) else . end`)
 
 [Script]
-response if ${url} ~= /^https?:\/\/apimobile\.meituan\.com(?::443)?\/aggroup\/indexTab/ && ${response.status} == 200 then script("https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js") with tag="美团 · 底栏视频和小团", requires_body=true, timeout=5
-response if ${url} ~= /^https?:\/\/feedguess\.meituan\.com(?::443)?\/lycoris\/scene\/(gwc_feed1_2265|personalcenter_2154)(\?|$)/ && ${response.status} == 200 then script("https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js") with tag="美团 · 购物车和个人中心推荐", requires_body=true, timeout=5
-response if ${url} ~= /^https?:\/\/mt-personalcenter\.meituan\.com(?::443)?\/usercenter\/display/ && ${response.status} == 200 then script("https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js") with tag="美团 · 个人中心交叉推荐", requires_body=true, timeout=5
+response if ${url} ~= /^https?:\/\/apimobile\.meituan\.com(?::443)?\/aggroup\/indexTab/ && ${response.status} == 200 then script("https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/scripts/meituan.js", {${hide_video}, ${hide_xiaotuan}}) with tag="美团 · 底栏视频和小团", requires_body=true, timeout=5
+response if ${url} ~= /^https?:\/\/feedguess\.meituan\.com(?::443)?\/lycoris\/scene\/(gwc_feed1_2265|personalcenter_2154)(\?|$)/ && ${response.status} == 200 then script("https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/scripts/meituan.js", {${hide_cart}, ${hide_mine}}) with tag="美团 · 购物车和个人中心推荐", requires_body=true, timeout=5
+response if ${url} ~= /^https?:\/\/mt-personalcenter\.meituan\.com(?::443)?\/usercenter\/display/ && ${response.status} == 200 then script("https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/scripts/meituan.js", {${hide_mine}}) with tag="美团 · 个人中心交叉推荐", requires_body=true, timeout=5
 response if ${url} ~= /^https?:\/\/apimobile\.meituan\.com(?::443)?\/group\/v1\/deal\/searchpage\/defaultword/ && ${response.status} == 200 then script("https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js") with tag="美团 · 搜索默认词", requires_body=true, timeout=5
 response if ${url} ~= /^https?:\/\/apimobile\.meituan\.com(?::443)?\/group\/v1\/deal\/searchpage\/hotword\/city\/divide\/hotrecommend\// && ${response.status} == 200 then script("https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js") with tag="美团 · 搜索热榜和气泡", requires_body=true, timeout=5
 response if ${url} ~= /^https?:\/\/assistify\.meituan\.com(?::443)?\/assistant\/getAppClientHornConfig/ && ${response.status} == 200 then script("https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js") with tag="美团 · 助手技能", requires_body=true, timeout=5
