@@ -1,0 +1,62 @@
+#!name = 小红书精简
+#!desc = 默认过滤开屏、弹窗和广告。搜索、信息流、笔记与评论可单独设置。需开启复写、脚本和 HTTPS 解密。
+#!author = Chaleyu
+#!homepage = https://github.com/Chaleyu/loon
+#!date = 2026-12-29
+#!system = iOS,iPadOS,macOS
+#!loon_version = 3.5.1(983)
+#!tag = 小红书,去广告
+#!type = normal
+
+# 接口参考 fmz200/wool_scripts 和 ddgksf2013，出处见 README。
+[Argument]
+ad_hosts = switch,true,type=boolean,tag=广告素材,desc=拦截四个广告主机的素材请求
+box = switch,true,type=boolean,tag=营销弹窗,desc=隐藏惊喜盒子与营销弹窗
+resources = switch,true,type=boolean,tag=广告资源,desc=拦截广告配置和活动相册
+guide = switch,false,type=boolean,tag=新手引导,desc=隐藏笔记引导和用户横幅
+preload = switch,false,type=boolean,tag=关闭详情预加载,desc=可能增加下一篇笔记的加载时间
+splash = switch,true,type=boolean,tag=开屏广告,desc=清理开屏配置和广告组
+theme = switch,false,type=boolean,tag=活动装扮,desc=移除主题和加载图
+store = switch,false,type=boolean,tag=商城配置,desc=移除启动配置中的商城字段
+banner = switch,true,type=boolean,tag=搜索横幅,desc=隐藏搜索页横幅
+hot = switch,false,type=boolean,tag=热搜榜,desc=隐藏热搜列表
+hint = switch,false,type=boolean,tag=搜索框提示,desc=清空搜索框推荐词
+trending = switch,false,type=boolean,tag=搜索推荐,desc=清空推荐查询和提示
+search_ads = switch,true,type=boolean,tag=搜索广告,desc=仅过滤有广告标记的结果
+notes_only = switch,false,type=boolean,tag=搜索只看笔记,desc=也会隐藏用户和话题等结果
+feed_ads = switch,true,type=boolean,tag=信息流广告,desc=过滤首页、同城和关注页中的广告
+live = switch,false,type=boolean,tag=隐藏直播,desc=过滤首页和同城直播卡片
+goods = switch,false,type=boolean,tag=隐藏商品,desc=过滤首页和同城标注商品的笔记
+questions = switch,false,type=boolean,tag=相关问题,desc=清理首页和同城笔记的相关问题
+pictures_only = switch,false,type=boolean,tag=首页和同城只看图文,desc=只保留类型为 normal 的条目
+follow = switch,false,type=boolean,tag=关注页推荐,desc=移除推荐用户和可能感兴趣的人
+friends = switch,false,type=boolean,tag=只看好友动态,desc=仅在好友动态流保留 friend_post
+widgets = switch,false,type=boolean,tag=详情组件,desc=隐藏合作挂件和下一步等组件
+vote = switch,false,type=boolean,tag=投票标签,desc=移除笔记互动投票标签
+copy_text = switch,false,type=boolean,tag=正文复制,desc=补充长按复制入口
+save = switch,false,type=boolean,tag=笔记保存,desc=启用图文和视频下载入口
+watermark = switch,false,type=boolean,tag=笔记去水印,desc=修改保存配置并按笔记 ID 匹配视频地址
+quality = switch,false,type=boolean,tag=高清图片,desc=将缩略图尺寸上限提高到 2160 像素
+photo = switch,false,type=boolean,tag=实况照片保存,desc=按文件 ID 匹配实况视频
+stickers = switch,false,type=boolean,tag=评论表情保存,desc=调整评论媒体类型
+comment_image = switch,false,type=boolean,tag=评论图片去水印,desc=拦截评论水印配置
+comment_video = switch,false,type=boolean,tag=评论视频和实况保存,desc=按视频 ID 匹配播放地址
+
+[Rewrite]
+request if ${ad_hosts} == true && ${url} ~= /^https?:\/\/(?:ads-(?:img-qc|video-(?:al|qc))\.xhscdn|t-ads\.xiaohongshu)\.com\//i then reject_dict(200)
+request if ${box} == true && ${url} ~= /^https?:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/surprisebox\/(?:get_style|open|submit_action)(?:[\/?]|$)/i then reject_dict(200)
+request if ${box} == true && ${url} ~= /^https?:\/\/www\.(?:xiaohongshu|rnote)\.com\/api\/marketing\/box\/trigger(?:[\/?]|$)/i then reject_dict(200)
+request if ${resources} == true && ${url} ~= /^https?:\/\/www\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/(?:ads\/resource|hey\/\w+\/hey_gallery)(?:[\/?]|$)/i then reject_dict(200)
+request if ${guide} == true && ${url} ~= /^https?:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/(?:note\/guide|guide\/user_banner)(?:[\/?]|$)/i then reject_dict(200)
+request if ${preload} == true && ${url} ~= /^https?:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/note\/detailfeed\/preload(?:[\/?]|$)/i then reject_dict(200)
+request if ${comment_image} == true && ${url} ~= /^https?:\/\/ci\.(?:xiaohongshu|rnote)\.com\/system_config\/watermark(?:[\/?]|$)/i then reject_img(200)
+
+[Script]
+response if ${url} ~= /^https?:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/system_service\/(?:config|splash_config)(?:[\/?]|$)/i then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/xiaohongshu.js", {${splash}, ${theme}, ${store}}) with tag="小红书启动", requires_body=true, timeout=10
+response if ${url} ~= /^https?:\/\/(?:edith|so)\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/search\/(?:banner_list|hot_list|hint|trending|notes)(?:[\/?]|$)/i then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/xiaohongshu.js", {${banner}, ${hot}, ${hint}, ${trending}, ${search_ads}, ${notes_only}}) with tag="小红书搜索", requires_body=true, timeout=10
+response if ${url} ~= /^https?:\/\/(?:edith|rec|www)\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/(?:homefeed|localfeed|followfeed|user\/followings\/followfeed|recommend\/user\/follow_recommend)(?:[\/?]|$)/i then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/xiaohongshu.js", {${feed_ads}, ${live}, ${goods}, ${questions}, ${pictures_only}, ${follow}, ${friends}}) with tag="小红书信息流", requires_body=true, timeout=10
+response if ${url} ~= /^https?:\/\/(?:edith|rec|www)\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/note\/(?:widgets|imagefeed|feed|videofeed|live_photo\/save|video\/save)(?:[\/?]|$)/i then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/xiaohongshu.js", {${widgets}, ${vote}, ${copy_text}, ${save}, ${watermark}, ${quality}, ${photo}}) with tag="小红书笔记", requires_body=true, timeout=10
+response if ${url} ~= /^https?:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/(?:note\/comment\/(?:list|sub_comments)|interaction\/comment\/video\/download)(?:[\/?]|$)/i then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/xiaohongshu.js", {${stickers}, ${comment_video}}) with tag="小红书评论", requires_body=true, timeout=10
+
+[Mitm]
+hostname = edith.xiaohongshu.com, www.xiaohongshu.com, ci.xiaohongshu.com, rec.xiaohongshu.com, so.xiaohongshu.com, edith.rnote.com, www.rnote.com, ci.rnote.com, rec.rnote.com, so.rnote.com, ads-img-qc.xhscdn.com, ads-video-al.xhscdn.com, ads-video-qc.xhscdn.com, t-ads.xiaohongshu.com

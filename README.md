@@ -41,6 +41,24 @@ STUN 例外只在**规则模式**下生效。请将 `disable-stun = false` 与 `
 
 脚本不发送登录凭据，不调用模型。结果衡量公开网页可达性，无法确认账户权益或模型可用性。通知列出最终通过的服务，脚本日志中的 `HEAD_OK` 表示仅通过初测，`OK` 表示已通过页面复核。
 
+## 小红书精简
+
+主配置默认启用[小红书精简](plugins/Xiaohongshu.lpx)。已有配置可单独添加[插件订阅](https://raw.githubusercontent.com/Chaleyu/loon/main/plugins/Xiaohongshu.lpx)，停用同类插件，开启复写、脚本和 HTTPS 解密并信任本机证书。按 [Loon 插件文档](https://nsloon.app/docs/Plugin/)使用 3.5.1 (983) 起的布尔参数和脚本语法。在插件详情中调整开关后重新加载对应页面。开屏素材有缓存，必要时清理小红书缓存再重启。
+
+| 范围 | 默认开启 | 按需开启 |
+| --- | --- | --- |
+| 启动与活动 | 广告素材、营销弹窗、广告资源、开屏广告 | 隐藏活动装扮、商城配置、新手引导，关闭详情预加载 |
+| 搜索 | 搜索横幅、搜索广告 | 隐藏热搜榜、搜索框提示、搜索推荐，或只看笔记 |
+| 首页、同城与关注 | 信息流广告 | 隐藏直播、商品、相关问题、关注页推荐，首页和同城只看图文，好友动态流只看好友 |
+| 笔记 | 无 | 隐藏详情组件和投票标签，正文复制、笔记保存、笔记去水印、高清图片、实况照片保存 |
+| 评论 | 无 | 表情保存、图片去水印、视频和实况保存 |
+
+“只看图文”会过滤所有非 `normal` 条目。高清图片可能增加流量。保存入口和去水印可分别开启，仅用于有权保存的内容。开启笔记去水印、实况照片或评论视频保存后，[本仓库脚本](scripts/xiaohongshu.js)在 Loon 本地缓存最多 80 条媒体 ID 和地址，15 分钟后不再使用，下次写入时清理。遇到未匹配的 ID、错误响应或不安全的大整数时保留原地址或响应。脚本不记录完整响应，不改用户标识。
+
+如果请求走 QUIC 导致复写未命中，可单独开启默认停用的[小红书 QUIC 回退](plugins/Xiaohongshu-QUIC.lpx)。它拒绝 `xiaohongshu.com` 和 `rnote.com` 的 QUIC 连接。停用主插件时也请关闭此项。主插件将原来的四条广告域名拦截改为可关闭的 HTTP 请求复写，HTTPS 需要解密才能拦截。
+
+接口参考 [fmz200 插件](https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/split/partX/Xiaohongshu.lpx)和[响应脚本](https://github.com/fmz200/wool_scripts/blob/main/Scripts/xiaohongshu/xiaohongshu.js)，补接好友动态和关注推荐接口。首页和同城图文过滤参考 [ddgksf2013 规则的 Marsdlc 移植版](https://github.com/Marsdlc/loon-plugins/blob/main/plugins/XiaoHongShuBlockVideo.plugin)。仅解密插件列出的主机，其他子域名上的接口不处理。运行 `node --test scripts/test_xiaohongshu.js` 可离线检查开关、URL 匹配和媒体缓存。
+
 ## 美团精简
 
 默认启用[美团精简插件](plugins/Meituan.lpx)。插件根据 [ZenMoFiShi 的美团 12.67.403 规则](https://github.com/ZenmoFeiShi/Qx/blob/a3caac4523ef9afafb5c71205d79a23d73a75c4f/MT.snippet)改写。8 条响应规则直接引用[上游 main 分支的 MT.js](https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js)，Loon 刷新脚本后即可使用上游更新。接口路径、拦截规则和 HTTPS 解密域名仍由本仓库维护。
