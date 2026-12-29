@@ -9,13 +9,14 @@ const defaults = Object.fromEntries([...plugin.matchAll(/^(\w+) = switch,(true|f
   .map(([, name, value]) => [name, value === "true"]));
 const hosts = plugin.split("hostname = ")[1].trim().split(", ");
 const rules = plugin.split("\n").filter(line => /^(request|response) if/.test(line)).map(line => ({
+  refresh: line.includes("request.header.del"),
   regex: new RegExp(line.match(/~= \/(.+)\/i then/)[1], "i"),
   keys: [...line.matchAll(/\$\{(\w+)\}/g)].map(m => m[1]).filter(k => k !== "url")
 }));
 const base = "https://edith.xiaohongshu.com/api/sns/v12/";
 function match(url) {
   assert(hosts.includes(new URL(url).hostname));
-  const matches = rules.filter(rule => rule.regex.test(url));
+  const matches = rules.filter(rule => !rule.refresh && rule.regex.test(url));
   assert.equal(matches.length, 1, url);
   return matches[0].keys;
 }
@@ -136,4 +137,51 @@ test("combined defaults keep ordinary notes and leave media untouched", () => {
   assert.deepEqual(run("system_service/config",{app_theme:1,loading_img:1,store:1,splash:1,other:1}),{other:1});
   const note = {media_save_config:{disable_save:true},note_text_press_options:[]};
   assert.deepEqual(run("note/feed",[note]),[note]);
+});
+
+test("first image save works directly from feeds and nested detail responses", () => {
+  const image = {type:"normal", images_list:[{url:"https://example.org/img"}],
+    media_save_config:{disable_save:true,disable_watermark:false},
+    function_switch:[{type:"image_download",enable:false,reason:"disabled"}],
+    share_info:{function_entries:[{type:"share"}]},user:{red_id:"abc"}};
+  for (const path of ["homefeed","localfeed","search/notes","followfeed","user/followings/followfeed",
+      "note/feed","note/imagefeed"]) {
+    for (const item of [image,{note:image},{note_list:[image]}]) {
+      const input = {items:[item]};
+      assert.deepEqual(run(path,input,[]),input);
+      const result = run(path,input,["media_save"]);
+      const row = result.items[0];
+      const n = row.note || row.note_list?.[0] || row;
+      assert.equal(n.media_save_config.disable_watermark,true,path);
+      assert.equal(n.media_save_config.disable_save,false);
+      assert.deepEqual(n.function_switch,[{type:"image_download",enable:true}]);
+      assert.deepEqual(n.share_info.function_entries,[{type:"image_download"},{type:"share"}]);
+      assert.deepEqual(n.user,image.user);
+      assert.deepEqual(run(path,result,["media_save"]),result);
+    }
+  }
+});
+
+test("missing image save settings and disabled menu entry", () => {
+  const image = {images_list:[{}],
+    share_info:{function_entries:[{type:"image_download",enable:false,reason:"disabled"}]}};
+  const [n] = run("note/imagefeed",[image],["media_save"]);
+  assert.equal(n.media_save_config.disable_watermark,true);
+  assert.equal(n.media_save_config.disable_save,false);
+  assert.deepEqual(n.function_switch,[{type:"image_download",enable:true}]);
+  assert.deepEqual(n.share_info.function_entries,[{type:"image_download",enable:true}]);
+  assert.deepEqual(run("homefeed",[live,user],["media_save"]),[live,user]);
+});
+
+test("conditional cache refresh only for image detail with media_save", () => {
+  const refresh = rules.filter(r => r.refresh);
+  assert.equal(refresh.length,1);
+  assert.deepEqual(refresh[0].keys,["media_save"]);
+  for (const path of ["note/feed","note/imagefeed"]) {
+    const url = base.replace(".com/",".com:443/") + path + "?id=1";
+    assert(refresh[0].regex.test(url));
+    assert(match(url).includes("media_save"));
+  }
+  for (const path of ["homefeed","note/feed_extra","note/video/save","note/videofeed"])
+    assert(!refresh[0].regex.test(base + path));
 });

@@ -64,22 +64,34 @@
 
   function note(n, video) {
     if (!object(n)) return;
-    const config = n.media_save_config;
     if (opt.media_save) {
+      const isVideo = video || n.type === "video" || !!n.video_info_v2;
+      const isImage = !isVideo && (n.type === "normal" || list(n.images_list).length > 0 ||
+        list(n.function_switch).some(x => x?.type === "image_download"));
+      if (isImage) {
+        if (n.media_save_config == null) n.media_save_config = {};
+        if (n.function_switch == null) n.function_switch = [];
+      }
+      const config = n.media_save_config;
       if (object(config)) {
         config.disable_watermark = true;
         config.disable_save = false;
       }
       remember("note", n.id || n.note_id, n.video_info_v2?.media?.stream);
-      for (const item of list(n.function_switch)) {
-        if (["image_download", "video_download"].includes(item?.type)) {
-          item.enable = true;
-          delete item.reason;
+      const type = isVideo ? "video_download" : isImage ? "image_download" : null;
+      for (const entries of [n.function_switch, n.share_info?.function_entries]) {
+        if (!Array.isArray(entries)) continue;
+        for (const item of entries) {
+          if (["image_download", "video_download"].includes(item?.type)) {
+            if (entries === n.function_switch || "enable" in item) item.enable = true;
+            delete item.reason;
+          }
+        }
+        if (type && !entries.some(x => x?.type === type)) {
+          if (entries === n.function_switch) entries.push({ type, enable: true });
+          else entries.unshift({ type });
         }
       }
-      const entries = n.share_info?.function_entries;
-      if ((video || n.video_info_v2) && Array.isArray(entries) &&
-          !entries.some(x => x?.type === "video_download")) entries.push({ type: "video_download" });
     }
     const actions = n.note_text_press_options;
     if (opt.media_save && Array.isArray(actions) && !actions.some(x => x?.key === "copy")) {
@@ -89,6 +101,15 @@
     for (const image of list(n.images_list)) {
       if (opt.quality) enhance(image);
       if (opt.media_save) remember("photo", image?.live_photo_file_id, image?.live_photo?.media?.stream);
+    }
+  }
+
+  function notes(data, video = false) {
+    const rows = Array.isArray(data) ? data : Array.isArray(data.items) ? data.items : [data];
+    for (const row of rows) {
+      if (!object(row)) continue;
+      if (Array.isArray(row.note_list)) row.note_list.forEach(n => note(n, video));
+      else note(row.note ?? row, video);
     }
   }
 
@@ -153,11 +174,7 @@
       case "note/feed":
       case "note/imagefeed":
       case "note/videofeed":
-        for (const group of Array.isArray(d) ? d : [d]) {
-          for (const n of Array.isArray(group?.note_list) ? group.note_list : [group]) {
-            note(n, path === "note/videofeed");
-          }
-        }
+        notes(d, path === "note/videofeed");
         break;
       case "note/video/save":
         if (opt.media_save) d.download_url = lookup("note", d.note_id) || d.download_url;
@@ -196,7 +213,10 @@
     if (!obj?.data || typeof obj.data !== "object" || obj.success === false ||
         (obj.code != null && Number(obj.code) !== 0)) return {};
     const before = JSON.stringify(obj);
-    edit(obj, path.toLowerCase());
+    const route = path.toLowerCase();
+    edit(obj, route);
+    if (opt.media_save && ["homefeed", "localfeed", "search/notes", "followfeed",
+        "user/followings/followfeed"].includes(route)) notes(obj.data);
     if (dirty) {
       try { $persistentStore.write(JSON.stringify(cache), key); } catch {}
     }
