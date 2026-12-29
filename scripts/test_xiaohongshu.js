@@ -10,7 +10,7 @@ const defaults = Object.fromEntries([...plugin.matchAll(/^(\w+) = switch,(true|f
 const hosts = plugin.split("hostname = ")[1].trim().split(", ");
 const rules = plugin.split("\n").filter(line => /^(request|response) if/.test(line)).map(line => ({
   refresh: line.includes("request.header.del"),
-  regex: new RegExp(line.match(/~= \/(.+)\/i then/)[1], "i"),
+  regex: new RegExp(...line.match(/~= \/(.+)\/(i?) (?:then|&&)/).slice(1)),
   keys: [...line.matchAll(/\$\{(\w+)\}/g)].map(m => m[1]).filter(k => k !== "url")
 }));
 const base = "https://edith.xiaohongshu.com/api/sns/v12/";
@@ -52,7 +52,9 @@ test("plugin bindings, request scope and alternate hosts", () => {
     [base+"note/detailfeed/preload", "recommendations"],
     ["https://www.rnote.com/api/sns/v1/ads/resource", "ads"],
     ["https://www.rnote.com/api/marketing/box/trigger", "promos"],
-    ["https://ci.rnote.com/system_config/watermark", "media_save"]
+    ["https://ci.rnote.com/system_config/watermark", "media_save"],
+    ["https://gslb.xiaohongshu.com/api/httpdns/v1/domains?domains=example", "httpdns_fallback"],
+    ["https://gslb.xiaohongshu.com/api/gslb/v1/domainNew", "httpdns_fallback"]
   ]) assert.deepEqual(match(url), [key]);
   assert(match("https://so.rnote.com/api/sns/v9/search/notes").includes("ads"));
   assert(match("https://rec.rnote.com/api/sns/v6/localfeed").includes("ads"));
@@ -124,16 +126,16 @@ test("media matching by kind and ID across pages, comments and cache misses", ()
   assert.equal(run("interaction/comment/video/download",{video:{video_id:"v"}},["media_save"]).video.video_url,clip);
 });
 
-test("eight switches, four default filters and built-in QUIC fallback", () => {
+test("nine switches, four default filters and built-in QUIC fallback", () => {
   assert.deepEqual(defaults, {
     ads: true, promos: true, search_clean: true, recommendations: true,
-    commerce: false, pictures_only: false, quality: false, media_save: false
+    commerce: false, pictures_only: false, quality: false, media_save: false, httpdns_fallback: false
   });
   const network = plugin.split("[Rule]")[1].split("[Rewrite]")[0].split("\n")
     .filter(line => line && !line.startsWith("#"));
   const endpoints = ["117.88.123.99", "119.45.249.52", "101.227.133.99", "81.69.116.86", "1.13.111.59"];
   assert.deepEqual(network, [
-    ...hosts.map(host => `AND,((PROTOCOL,QUIC),(DOMAIN,${host})),REJECT`),
+    ...hosts.filter(host => host !== "gslb.xiaohongshu.com").map(host => `AND,((PROTOCOL,QUIC),(DOMAIN,${host})),REJECT`),
     ...endpoints.map(ip => `AND,((PROTOCOL,QUIC),(DEST-PORT,443),(IP-CIDR,${ip}/32,no-resolve)),REJECT`)
   ]);
   assert(endpoints.every(ip => !hosts.includes(ip)));

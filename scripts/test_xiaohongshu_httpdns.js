@@ -5,7 +5,10 @@ const vm = require("node:vm");
 const read = file => fs.readFileSync(__dirname + "/" + file, "utf8");
 const script = new vm.Script(read("xiaohongshu_httpdns.js"));
 const plugin = read("../plugins/Xiaohongshu-HTTPDNS.lpx");
-const match = new RegExp(plugin.match(/~= \/(.+)\/ &&/)[1]);
+const main = read("../plugins/Xiaohongshu.lpx");
+const gate = "${httpdns_fallback} == true && ";
+const rule = main.split("\n").find(line => line.includes("xiaohongshu_httpdns.js"));
+const match = new RegExp(rule.match(/~= \/(.+)\/ &&/)[1]);
 const base = "https://gslb.xiaohongshu.com";
 const dns = base + "/api/httpdns/v1/domains";
 const gslb = base + "/api/gslb/v1/domainNew";
@@ -21,7 +24,15 @@ function run(url, payload, status = 200) {
   return calls[0].body && JSON.parse(calls[0].body);
 }
 
-test("isolated plugin only touches the two exact HTTPS paths", () => {
+test("main plugin gates only the legacy HTTPDNS response rule, independently of media_save", () => {
+  assert(main.includes("httpdns_fallback = switch,false,type=boolean,"));
+  assert.equal(main.split("${httpdns_fallback}").length, 2);
+  assert(rule.startsWith("response if " + gate));
+  assert.equal(rule.replace(gate,""),plugin.split("\n").find(line => line.startsWith("response if ")));
+  assert(main.split("hostname = ")[1].trim().split(", ").includes("gslb.xiaohongshu.com"));
+});
+
+test("HTTPDNS rewrite only touches the two exact HTTPS paths", () => {
   assert.deepEqual(plugin.match(/^\[.*\]$/gm), ["[Script]","[Mitm]"]);
   assert.equal(plugin.split("hostname = ")[1].trim(),"gslb.xiaohongshu.com");
   assert.match(plugin,/response\.status\} == 200 then script\(".*\/scripts\/xiaohongshu_httpdns\.js"\)/);
