@@ -133,7 +133,11 @@ test("ten switches, four default filters and built-in QUIC fallback", () => {
   });
   const network = plugin.split("[Rule]")[1].split("[Rewrite]")[0].split("\n")
     .filter(line => line && !line.startsWith("#"));
-  const endpoints = ["117.88.123.99", "119.45.249.52", "101.227.133.99", "81.69.116.86", "1.13.111.59"];
+  const endpoints = [
+    "117.88.123.99", "119.45.249.52", "101.227.133.99", "81.69.116.86", "1.13.111.59",
+    "36.155.184.99", "212.64.115.100", "212.64.115.101", "212.64.115.118",
+    "81.69.116.102", "81.69.116.87", "47.97.64.97"
+  ];
   assert.deepEqual(network, [
     ...hosts.filter(host => host !== "gslb.xiaohongshu.com").map(host => `AND,((PROTOCOL,QUIC),(DOMAIN,${host})),REJECT`),
     ...endpoints.map(ip => `AND,((PROTOCOL,QUIC),(DEST-PORT,443),(IP-CIDR,${ip}/32,no-resolve)),REJECT`)
