@@ -63,8 +63,6 @@ STUN 例外只在**规则模式**下生效。请将 `disable-stun = false` 与 `
 
 **启动配置**。首次使用或更改「关闭小红书 QUIC」后，打开小红书停留约 45 秒，再从后台划掉并重开。主插件只在 `edith.xiaohongshu.com/api/sns/v1/system/switch_config` 的成功响应里，将 `data.configs.ios_crn_quic_param` 内层 JSON 的首字段 `enabled` 从 true 改成 false。关闭开关后需要再次收到原始配置。主插件保留 14 个域名的 QUIC 回退，不再拦截固定 IP。
 
-**换网后保存按钮再次置灰或图片带 ID**，可单独试用[国内 IP 的 QUIC 443 回退](https://raw.githubusercontent.com/Chaleyu/MyLoonConfigs/main/plugins/CN-IP-QUIC-Fallback.lpx)。主配置默认不加载它。保留小红书主插件，添加后彻底退出小红书，再打开一篇新图文测试。按 [Loon IP 规则](https://nsloon.app/docs/Rule/ip_rule/)，`no-resolve` 不主动为域名查 DNS。规则只拒绝已有目标 IP 且 GEOIP 判定为中国大陆的 QUIC 443。它对所有应用和网络生效，不增加解密域名。若其他应用变慢或加载失败，停用此独立插件即可。
-
 接口参考 [fmz200 插件](https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/split/partX/Xiaohongshu.lpx)和[响应脚本](https://github.com/fmz200/wool_scripts/blob/main/Scripts/xiaohongshu/xiaohongshu.js)，补接好友动态和关注推荐接口。首页和同城图文过滤参考 [ddgksf2013 规则的 Marsdlc 移植版](https://github.com/Marsdlc/loon-plugins/blob/main/plugins/XiaoHongShuBlockVideo.plugin)。仅解密插件列出的主机，其他子域名上的接口不处理。运行 `node --test scripts/test_xiaohongshu.js` 可离线检查开关、URL 匹配和媒体缓存。
 
 ## 美团精简
