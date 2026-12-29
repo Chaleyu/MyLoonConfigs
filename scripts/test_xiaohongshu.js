@@ -124,29 +124,17 @@ test("media matching by kind and ID across pages, comments and cache misses", ()
   assert.equal(run("interaction/comment/video/download",{video:{video_id:"v"}},["media_save"]).video.video_url,clip);
 });
 
-test("nine switches, domain fallback and optional IP fallback", () => {
+test("nine switches and domain-only QUIC fallback", () => {
   assert.deepEqual(defaults, {
     ads: true, promos: true, search_clean: true, recommendations: true,
     commerce: false, pictures_only: false, quality: false, media_save: false, disable_quic: true
   });
   const network = plugin.split("[Rule]")[1].split("[Rewrite]")[0].split("\n")
     .filter(line => line && !line.startsWith("#"));
-  const fallback = fs.readFileSync(__dirname + "/../plugins/Xiaohongshu-IP-Fallback.lpx", "utf8");
-  const endpoints = [
-    "117.88.123.99", "119.45.249.52", "101.227.133.99", "81.69.116.86", "1.13.111.59",
-    "36.155.184.99", "212.64.115.100", "212.64.115.101", "212.64.115.118",
-    "81.69.116.102", "81.69.116.87", "47.97.64.97"
-  ];
-  assert.deepEqual(network, [
-    ...hosts.map(host => `AND,((PROTOCOL,QUIC),(DOMAIN,${host})),REJECT`),
-  ]);
-  assert.deepEqual(fallback.split("\n").filter(line => line && !line.startsWith("#")), [
-    "[Rule]",
-    ...endpoints.map(ip => `AND,((PROTOCOL,QUIC),(DEST-PORT,443),(IP-CIDR,${ip}/32,no-resolve)),REJECT`)
-  ]);
-  assert(endpoints.every(ip => !hosts.includes(ip)));
+  assert.equal(hosts.length, 14);
+  assert.deepEqual(network, hosts.map(host => `AND,((PROTOCOL,QUIC),(DOMAIN,${host})),REJECT`));
   const config = fs.readFileSync(__dirname + "/../Loon_Auto_Select_Config.lcf", "utf8");
-  assert.doesNotMatch(config, /Xiaohongshu-(?:QUIC|IP-Fallback)/);
+  assert.doesNotMatch(config, /Xiaohongshu-QUIC/);
   assert.match(config, /Xiaohongshu\.lpx, enabled=true/);
 });
 
