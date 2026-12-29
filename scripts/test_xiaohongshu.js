@@ -126,13 +126,14 @@ test("media matching by kind and ID across pages, comments and cache misses", ()
   assert.equal(run("interaction/comment/video/download",{video:{video_id:"v"}},["media_save"]).video.video_url,clip);
 });
 
-test("ten switches, four default filters and built-in QUIC fallback", () => {
+test("eleven switches, domain fallback and optional IP fallback", () => {
   assert.deepEqual(defaults, {
     ads: true, promos: true, search_clean: true, recommendations: true,
-    commerce: false, pictures_only: false, quality: false, media_save: false, httpdns_fallback: false, save_diagnostics: false
+    commerce: false, pictures_only: false, quality: false, media_save: false, httpdns_fallback: false, save_diagnostics: false, disable_quic: true
   });
   const network = plugin.split("[Rule]")[1].split("[Rewrite]")[0].split("\n")
     .filter(line => line && !line.startsWith("#"));
+  const fallback = fs.readFileSync(__dirname + "/../plugins/Xiaohongshu-IP-Fallback.lpx", "utf8");
   const endpoints = [
     "117.88.123.99", "119.45.249.52", "101.227.133.99", "81.69.116.86", "1.13.111.59",
     "36.155.184.99", "212.64.115.100", "212.64.115.101", "212.64.115.118",
@@ -140,11 +141,14 @@ test("ten switches, four default filters and built-in QUIC fallback", () => {
   ];
   assert.deepEqual(network, [
     ...hosts.filter(host => host !== "gslb.xiaohongshu.com").map(host => `AND,((PROTOCOL,QUIC),(DOMAIN,${host})),REJECT`),
+  ]);
+  assert.deepEqual(fallback.split("\n").filter(line => line && !line.startsWith("#")), [
+    "[Rule]",
     ...endpoints.map(ip => `AND,((PROTOCOL,QUIC),(DEST-PORT,443),(IP-CIDR,${ip}/32,no-resolve)),REJECT`)
   ]);
   assert(endpoints.every(ip => !hosts.includes(ip)));
   const config = fs.readFileSync(__dirname + "/../Loon_Auto_Select_Config.lcf", "utf8");
-  assert.doesNotMatch(config, /Xiaohongshu-QUIC/);
+  assert.doesNotMatch(config, /Xiaohongshu-(?:QUIC|IP-Fallback)/);
   assert.match(config, /Xiaohongshu\.lpx, enabled=true/);
 });
 
@@ -286,4 +290,29 @@ test("local diagnostics never opt into saving, disclose content or change the re
   runtime.$notification.post=()=>{throw Error("denied");};
   store["chale.xhs.notice.detail"]="0";
   assert.equal(execute("note/imagefeed",["media_save","save_diagnostics"],raw,runtime).body,expected.body);
+});
+
+test("iOS startup rewrite changes only the leading QUIC enabled flag", () => {
+  const rule = plugin.split("\n").find(line => line.includes("ios_crn_quic_param"));
+  assert(rule.startsWith("response if ${disable_quic} == true && "));
+  assert(rule.includes("&& ${response.status} == 200 then response.body.replace("));
+  const path = base.replace("v12/", "v1/") + "system/switch_config";
+  for (const url of [path,path+"?version=1",path.replace(".com/",".com:443/")])
+    assert.deepEqual(match(url),["disable_quic"]);
+  for (const url of [path+"_other",path.replace("edith.","www."),path.replace("v1/","v2/"),
+    path.replace("https:","http:"),path.replace(".com/",".com.example/")])
+    assert(!rules.some(r=>r.regex.test(url)));
+  const [,pattern,repl] = rule.match(/body\.replace\(\/(.+)\/, "([^"]+)"\)$/);
+  const rewrite = body => body.replace(new RegExp(pattern),repl);
+  for (const indent of [0,4]) {
+    const make = enabled => JSON.stringify({data:{configs:{
+      unrelated:'{"enabled":true}',ios_crn_quic_param:JSON.stringify({enabled,xhs_host_conf:{enabled:true}},null,indent)
+    }}},null,indent);
+    assert.equal(rewrite(make(true)),make(false));
+    assert.equal(rewrite(make(false)),make(false));
+  }
+  for (const value of [{enabled:true},'{"other":{"enabled":true}}','{"enabled":"true"}',null]) {
+    const raw = JSON.stringify({ios_crn_quic_param:value});
+    assert.equal(rewrite(raw),raw);
+  }
 });
