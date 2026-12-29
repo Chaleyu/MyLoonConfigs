@@ -37,11 +37,9 @@
 
   function comment(c) {
     if (!object(c)) return;
-    if (opt.stickers) {
+    if (opt.media_save) {
       if (c.comment_type === 3) c.comment_type = 2;
       if (c.media_source_type === 1) c.media_source_type = 0;
-    }
-    if (opt.comment_video) {
       for (const item of [...list(c.pictures), ...list(c.videos)]) {
         let info = item?.video_info;
         if (typeof info === "string") {
@@ -67,12 +65,12 @@
   function note(n, video) {
     if (!object(n)) return;
     const config = n.media_save_config;
-    if (opt.watermark) {
-      if (object(config)) config.disable_watermark = true;
+    if (opt.media_save) {
+      if (object(config)) {
+        config.disable_watermark = true;
+        config.disable_save = false;
+      }
       remember("note", n.id || n.note_id, n.video_info_v2?.media?.stream);
-    }
-    if (opt.save) {
-      if (object(config)) config.disable_save = false;
       for (const item of list(n.function_switch)) {
         if (["image_download", "video_download"].includes(item?.type)) {
           item.enable = true;
@@ -84,13 +82,13 @@
           !entries.some(x => x?.type === "video_download")) entries.push({ type: "video_download" });
     }
     const actions = n.note_text_press_options;
-    if (opt.copy_text && Array.isArray(actions) && !actions.some(x => x?.key === "copy")) {
+    if (opt.media_save && Array.isArray(actions) && !actions.some(x => x?.key === "copy")) {
       actions.push({ key: "copy", extra: "" });
     }
-    if (opt.vote && Array.isArray(n.hash_tag)) n.hash_tag = n.hash_tag.filter(x => x?.type !== "interact_vote");
+    if (opt.recommendations && Array.isArray(n.hash_tag)) n.hash_tag = n.hash_tag.filter(x => x?.type !== "interact_vote");
     for (const image of list(n.images_list)) {
       if (opt.quality) enhance(image);
-      if (opt.photo) remember("photo", image?.live_photo_file_id, image?.live_photo?.media?.stream);
+      if (opt.media_save) remember("photo", image?.live_photo_file_id, image?.live_photo?.media?.stream);
     }
   }
 
@@ -102,52 +100,55 @@
     }
     switch (path) {
       case "system_service/config":
-        if (opt.splash) delete d.splash;
-        if (opt.theme) { delete d.app_theme; delete d.loading_img; }
-        if (opt.store) delete d.store;
+        if (opt.ads) delete d.splash;
+        if (opt.promos) {
+          delete d.app_theme;
+          delete d.loading_img;
+          delete d.store;
+        }
         break;
       case "system_service/splash_config":
-        if (opt.splash && Array.isArray(d.ads_groups)) d.ads_groups = [];
+        if (opt.ads && Array.isArray(d.ads_groups)) d.ads_groups = [];
         break;
       case "search/banner_list":
-        if (opt.banner) obj.data = {};
+        if (opt.search_clean) obj.data = {};
         break;
       case "search/hot_list":
-        if (opt.hot && Array.isArray(d.items)) d.items = [];
+        if (opt.search_clean && Array.isArray(d.items)) d.items = [];
         break;
       case "search/hint":
-        if (opt.hint && Array.isArray(d.hint_words)) d.hint_words = [];
+        if (opt.search_clean && Array.isArray(d.hint_words)) d.hint_words = [];
         break;
       case "search/trending":
-        if (opt.trending) {
+        if (opt.search_clean) {
           if (Array.isArray(d.queries)) d.queries = [];
           if (d.hint_word) d.hint_word = {};
         }
         break;
       case "search/notes":
-        filter(x => !(opt.search_ads && ad(x)) && (!opt.notes_only || x?.model_type === "note"));
+        filter(x => !(opt.ads && ad(x)) && (!opt.search_clean || x?.model_type === "note"));
         break;
       case "homefeed":
       case "localfeed":
         filter(x => {
-          if (opt.feed_ads && ad(x)) return false;
-          if (opt.live && ["live", "live_v2"].includes(x?.model_type)) return false;
-          if (opt.goods && (x?.card_icon || list(x?.note_attributes).includes("goods"))) return false;
+          if (opt.ads && ad(x)) return false;
+          if (opt.commerce && ["live", "live_v2"].includes(x?.model_type)) return false;
+          if (opt.commerce && (x?.card_icon || list(x?.note_attributes).includes("goods"))) return false;
           if (opt.pictures_only && x?.type !== "normal") return false;
-          if (opt.questions && x) delete x.related_ques;
+          if (opt.recommendations && x) delete x.related_ques;
           return true;
         });
         break;
       case "followfeed":
       case "user/followings/followfeed":
-        filter(x => !(opt.feed_ads && ad(x)) && !(opt.follow && x?.recommend_reason === "recommend_user") &&
-          !(opt.friends && path !== "followfeed" && x?.recommend_reason !== "friend_post"));
+        filter(x => !(opt.ads && ad(x)) && !(opt.recommendations && x?.recommend_reason === "recommend_user") &&
+          !(opt.recommendations && path !== "followfeed" && x?.recommend_reason !== "friend_post"));
         break;
       case "recommend/user/follow_recommend":
-        if (opt.follow && Array.isArray(d.rec_users)) d.rec_users = [];
+        if (opt.recommendations && Array.isArray(d.rec_users)) d.rec_users = [];
         break;
       case "note/widgets":
-        if (opt.widgets) for (const field of ["cooperate_binds", "generic", "note_next_step", "widget_list"]) delete d[field];
+        if (opt.recommendations) for (const field of ["cooperate_binds", "generic", "note_next_step", "widget_list"]) delete d[field];
         break;
       case "note/feed":
       case "note/imagefeed":
@@ -159,15 +160,15 @@
         }
         break;
       case "note/video/save":
-        if (opt.watermark) d.download_url = lookup("note", d.note_id) || d.download_url;
-        if (opt.save && d.disable && d.download_url) {
+        if (opt.media_save) d.download_url = lookup("note", d.note_id) || d.download_url;
+        if (opt.media_save && d.disable && d.download_url) {
           delete d.disable;
           delete d.msg;
           d.status = 2;
         }
         break;
       case "note/live_photo/save":
-        if (opt.photo) for (const row of list(d.datas)) {
+        if (opt.media_save) for (const row of list(d.datas)) {
           const url = lookup("photo", row?.file_id);
           if (url) row.url = url;
         }
@@ -178,7 +179,7 @@
         list(d.sub_comments).forEach(comment);
         break;
       case "interaction/comment/video/download":
-        if (opt.comment_video && d.video) d.video.video_url = lookup("comment", d.video.video_id) || d.video.video_url;
+        if (opt.media_save && d.video) d.video.video_url = lookup("comment", d.video.video_id) || d.video.video_url;
         break;
     }
   }
