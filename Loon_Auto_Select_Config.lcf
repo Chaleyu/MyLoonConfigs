@@ -1,11 +1,12 @@
 # Loon 自动分流。首次使用请先填写 [Remote Proxy]，规则说明见 README.md。
 
 [General]
-ip-mode = v4-only
-ipv6-vif = off
+ip-mode = prefer-v4
+ipv6-vif = auto
 dns-server = system
 sni-sniffing = true
-disable-stun = true
+# STUN 由 [Rule] 限定目的地和端口，避免全局拦截组网探测。
+disable-stun = false
 dns-reject-mode = LoopbackIP
 domain-reject-mode = DNS
 udp-fallback-mode = REJECT
@@ -27,7 +28,7 @@ real-ip = *.orb.local,*.local,*.lan,*.home.arpa,*.localdomain
 [Proxy]
 # 单节点也可以直接写在这里（名称 = 协议,服务器,端口,...）
 # 各设备在 HomeTS 节点内登录同一网络。只在需要被访问的 Mac 本机开启入站。
-HomeTS = tailscale,exit-node=none,accept-dns=false,magic-dns=true,accept-routes=false,path-mode=auto,allow-inbound=false
+HomeTS = tailscale,exit-node=none,accept-dns=false,magic-dns=true,accept-routes=false,path-mode=auto,allow-inbound=false,ip-mode=dual
 
 [Remote Proxy]
 # 在这里填你的机场订阅，例如：
@@ -60,6 +61,13 @@ AI 优选节点 = select,美国节点,日本节点,狮城节点,台湾节点,韩
 兜底后备策略 = fallback,香港时延优选,台湾时延优选,日韩时延优选,狮城时延优选,美国时延优选,interval = 60,max-timeout = 2000,img-url = https://github.com/shindgewongxj/WHATSINStash/raw/main/icon/fallback.png
 
 [Rule]
+# Tailscale 仅直连 UDP 3478。下列地址依次对应香港、东京和新加坡，来源见 README。
+AND,((DEST-PORT,3478),(OR,((PROTOCOL,UDP),(PROTOCOL,STUN))),(DOMAIN-SUFFIX,tailscale.com)),DIRECT
+AND,((DEST-PORT,3478),(OR,((PROTOCOL,UDP),(PROTOCOL,STUN))),(OR,((IP-CIDR,103.6.84.152/32,no-resolve),(IP-CIDR,205.147.105.30/32,no-resolve),(IP-CIDR,205.147.105.78/32,no-resolve),(IP-CIDR6,2403:2500:8000:1::ef6/128,no-resolve),(IP-CIDR6,2403:2500:8000:1::5fb/128,no-resolve),(IP-CIDR6,2403:2500:8000:1::e9a/128,no-resolve)))),DIRECT
+AND,((DEST-PORT,3478),(OR,((PROTOCOL,UDP),(PROTOCOL,STUN))),(OR,((IP-CIDR,172.238.6.180/32,no-resolve),(IP-CIDR,172.238.6.34/32,no-resolve),(IP-CIDR,172.238.6.179/32,no-resolve),(IP-CIDR,172.237.28.183/32,no-resolve),(IP-CIDR6,2600:3c18::2000:60ff:fe0f:6e83/128,no-resolve),(IP-CIDR6,2600:3c18::2000:acff:fe8e:3ed5/128,no-resolve),(IP-CIDR6,2600:3c18::2000:3fff:fe80:3ebd/128,no-resolve),(IP-CIDR6,2600:3c18::2000:b1ff:fea9:4560/128,no-resolve)))),DIRECT
+AND,((DEST-PORT,3478),(OR,((PROTOCOL,UDP),(PROTOCOL,STUN))),(OR,((IP-CIDR,172.237.72.43/32,no-resolve),(IP-CIDR,172.237.72.8/32,no-resolve),(IP-CIDR,172.237.72.79/32,no-resolve),(IP-CIDR,172.237.66.30/32,no-resolve),(IP-CIDR6,2600:3c15::2000:6cff:fee4:d799/128,no-resolve),(IP-CIDR6,2600:3c15::2000:53ff:fe48:a668/128,no-resolve),(IP-CIDR6,2600:3c15::2000:adff:fe08:6fab/128,no-resolve),(IP-CIDR6,2600:3c15::2000:3dff:fe44:50aa/128,no-resolve)))),DIRECT
+# 其余识别为 STUN 的流量仍拦截。
+PROTOCOL,STUN,REJECT
 # 当配置文件中没有任何有效策略组时，Loon将使用内置的PROXY策略组
 # 当配置文件中存在有效的策略组时，内置的PROXY策略组将不再允许被调用，仅可使用用户配置的策略组
 # 中国大陆 IP 由远程规则末尾的 CN REGION 判断，优先保留各服务的专用 IP 分流。

@@ -20,9 +20,13 @@
 
 默认配置中的 `HomeTS` 仅用于访问组网设备。登录后，Loon 在规则模式下自动匹配设备 IP 和完整 MagicDNS 域名。公网 DNS 和代理策略沿用原配置，不使用 Tailscale 出口或子网路由。
 
+普通域名优先使用 IPv4，TUN 按网络环境启用 IPv6，`HomeTS` 单独使用双栈。节点保持 `path-mode=auto`，可在直连、Peer Relay 和 DERP 之间切换。
+
+STUN 例外只在**规则模式**下生效。请将 `disable-stun = false` 与 `[Rule]` 开头的规则一起使用。发往 `tailscale.com` 及其子域、香港、东京和新加坡中继地址的 UDP 3478 流量直连，其他识别为 STUN 的流量由 `PROTOCOL,STUN,REJECT` 拦截。中继的 HTTPS 流量沿用原分流。直接使用 IP 的探测依赖[官方中继目录](https://login.tailscale.com/derpmap/default)中 `hkg`、`tok` 和 `sin` 的地址，目录变更后需核对对应的单地址规则。
+
 1. 在 Mac 和 iPhone 上分别启动 Loon VPN，打开 `HomeTS` 节点，点「登录」，通过浏览器加入同一个 Tailscale 网络。保留各自的设备身份，不要把授权密钥写入配置。
 2. 仅在需要远程访问的 Mac 本地副本中将 `allow-inbound` 改为 `true`。iPhone 与共享模板保持 `false`。在 Mac 上按需启用目标服务，并在 Tailscale 访问控制中限制可访问的设备和端口。
-3. 保持 Mac 唤醒并连接 Loon。将 iPhone 切到蜂窝网络，用 Mac 的组网地址访问服务，再到 `HomeTS` 运行状态页查看「连接方式」。`Direct` 表示点对点直连，`Peer Relay` 或 `DERP` 表示经中继转发。
+3. 保持 Mac 唤醒并连接 Loon。将 iPhone 切到蜂窝网络，用 Mac 的组网地址访问服务，再到 `HomeTS` 运行状态页查看「连接方式」。`Direct` 表示点对点直连，`Peer Relay` 或 `DERP` 表示经中继转发。带「探测」的结果仅反映测试当时的路径。
 
 具体参数见 [Loon 的 Tailscale 节点说明](https://nsloon.app/docs/Node/#tailscale)。
 
